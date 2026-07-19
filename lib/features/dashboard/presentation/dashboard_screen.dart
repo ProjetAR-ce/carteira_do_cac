@@ -15,6 +15,7 @@ import '../../weapons/presentation/add_weapon_screen.dart';
 import '../../weapons/presentation/weapon_detail_screen.dart';
 import '../../documents/presentation/add_document_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../sponsors/presentation/sponsor_banner.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -49,6 +50,7 @@ class DashboardScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSummaryRow(ref, weapons, expiringAsync),
+                    const SponsorBanner(),
                     const SizedBox(height: 24),
                     _buildSectionTitle('Minhas Armas'),
                     const SizedBox(height: 12),
