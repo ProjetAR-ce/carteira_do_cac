@@ -1,0 +1,77 @@
+name: carteira_cac
+description: "Carteira Digital do CAC - Documentos do Colecionador, Atirador e Caçador"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management
+  flutter_riverpod: ^2.6.1
+
+  # Navegação
+  go_router: ^14.8.1
+
+  # Banco de dados local (offline-first)
+  sqflite: ^2.4.1
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+  # Armazenamento seguro
+  flutter_secure_storage: ^9.2.4
+
+  # Autenticação biométrica
+  local_auth: ^2.3.0
+
+  # Criptografia
+  encrypt: ^5.0.3
+  crypto: ^3.0.6
+
+  # Notificações locais
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.10.1
+
+  # Widget na tela inicial
+  home_widget: ^0.7.0
+
+  # Câmera e galeria
+  image_picker: ^1.1.2
+
+  # Anexar arquivos (ex: PDF) direto dos Arquivos do celular
+  file_picker: ^10.0.0
+
+  # Visualizador de PDF
+  flutter_pdfview: ^1.3.2
+
+  # UI e animações
+  flutter_animate: ^4.5.2
+  shimmer: ^3.0.0
+
+  # In-App Purchase (Google Play + App Store)
+  purchases_flutter: ^8.7.5
+
+  # Utilitários
+  intl: ^0.20.2
+  uuid: ^4.5.1
+  permission_handler: ^11.4.0
+  package_info_plus: ^8.3.0
+  url_launcher: ^6.3.1
+  share_plus: ^10.1.3
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/

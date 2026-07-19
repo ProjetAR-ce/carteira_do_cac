@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Carteira CAC</string>
+    <string name="cac_widget_description">Acompanhe os vencimentos das suas armas na tela inicial</string>
+    <string name="cac_widget_title">Carteira CAC Widget</string>
+</resources>
