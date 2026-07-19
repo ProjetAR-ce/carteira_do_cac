@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/weapon_repository.dart';
 import '../../../../core/utils/file_storage.dart';
+import '../../../../core/widget/widget_service.dart';
 import '../../../../shared/models/weapon.dart';
 
 final weaponRepositoryProvider = Provider<WeaponRepository>((_) => WeaponRepository());
@@ -25,6 +26,7 @@ class WeaponsNotifier extends AsyncNotifier<List<Weapon>> {
     final id = await _repo.insert(weapon);
     final created = weapon.copyWith(id: id);
     state = AsyncData([created, ...state.valueOrNull ?? []]);
+    WidgetService.sync();
   }
 
   Future<void> updateWeapon(Weapon weapon) async {
@@ -45,5 +47,6 @@ class WeaponsNotifier extends AsyncNotifier<List<Weapon>> {
     await _repo.delete(id);
     state = AsyncData((state.valueOrNull ?? []).where((w) => w.id != id).toList());
     await FileStorage.deleteFile(removed?.photoPath);
+    WidgetService.sync();
   }
 }

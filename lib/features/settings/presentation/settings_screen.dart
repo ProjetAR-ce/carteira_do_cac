@@ -1,20 +1,31 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widget/widget_service.dart';
 import '../../about/presentation/about_screen.dart';
+import '../../ammo/presentation/providers/ammo_provider.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/presentation/pin_screen.dart';
+import '../../backup/data/backup_service.dart';
+import '../../documents/presentation/providers/document_provider.dart';
+import '../../habituality/presentation/providers/habituality_provider.dart';
+import '../../renewal/presentation/providers/renewal_provider.dart';
+import '../../weapons/presentation/providers/weapon_provider.dart';
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _authSetup = false;
   bool _loading = true;
+  bool _backupBusy = false;
 
   @override
   void initState() {
@@ -88,6 +99,132 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// Pede a senha do backup. Em [confirm], exige digitar duas vezes (export).
+  Future<String?> _askPassword({required String title, bool confirm = false}) {
+    final passCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceCard,
+        title: Text(title, style: const TextStyle(color: AppColors.textPrimary, fontSize: 17)),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (confirm)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Essa senha protege o arquivo do backup. Sem ela não é possível restaurar — anote em lugar seguro.',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  ),
+                ),
+              TextFormField(
+                controller: passCtrl,
+                obscureText: true,
+                autofocus: true,
+                style: const TextStyle(color: AppColors.textPrimary),
+                decoration: const InputDecoration(labelText: 'Senha do backup'),
+                validator: (v) => (v == null || v.length < 6) ? 'Mínimo de 6 caracteres' : null,
+              ),
+              if (confirm) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: confirmCtrl,
+                  obscureText: true,
+                  style: const TextStyle(color: AppColors.textPrimary),
+                  decoration: const InputDecoration(labelText: 'Repita a senha'),
+                  validator: (v) => v != passCtrl.text ? 'As senhas não conferem' : null,
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) Navigator.pop(ctx, passCtrl.text);
+            },
+            child: const Text('Continuar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportBackup() async {
+    final password = await _askPassword(title: 'Exportar backup', confirm: true);
+    if (password == null) return;
+    setState(() => _backupBusy = true);
+    try {
+      final file = await BackupService.instance.export(password);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Backup do Carteira do CAC — guarde este arquivo e a senha em local seguro.',
+      );
+    } catch (e) {
+      _showSnack('Erro ao exportar: $e');
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
+  }
+
+  Future<void> _importBackup() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceCard,
+        title: const Text('Restaurar backup?', style: TextStyle(color: AppColors.textPrimary)),
+        content: const Text(
+          'TODOS os dados atuais (armas, documentos, habitualidade, munição) serão substituídos pelo conteúdo do backup. Essa ação não pode ser desfeita.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusUrgent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Substituir tudo'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final result = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
+    final bytes = result?.files.single.bytes;
+    if (bytes == null) return;
+    if (!mounted) return;
+
+    final password = await _askPassword(title: 'Senha do backup');
+    if (password == null) return;
+
+    setState(() => _backupBusy = true);
+    try {
+      await BackupService.instance.import(bytes, password);
+      ref.invalidate(weaponsProvider);
+      ref.invalidate(generalDocumentsProvider);
+      ref.invalidate(expiringSoonProvider);
+      ref.invalidate(allDocumentsProvider);
+      ref.invalidate(ammoEntriesProvider);
+      ref.invalidate(habitualityYearsProvider);
+      ref.invalidate(renewalTasksProvider);
+      ref.invalidate(renewalContactsProvider);
+      WidgetService.sync();
+      _showSnack('Backup restaurado com sucesso!');
+    } on BackupException catch (e) {
+      _showSnack(e.message);
+    } catch (e) {
+      _showSnack('Erro ao restaurar: $e');
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -131,6 +268,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: 'Alertas de vencimento',
                   subtitle: 'Avisos com 90, 60, 30 e 15 dias de antecedência',
                   onTap: null,
+                ),
+                const Divider(color: AppColors.border, height: 1),
+                _sectionHeader('Backup'),
+                _buildTile(
+                  icon: Icons.upload_file_rounded,
+                  title: 'Exportar backup',
+                  subtitle: 'Arquivo criptografado com todo o acervo, fotos e PDFs',
+                  onTap: _backupBusy ? null : _exportBackup,
+                ),
+                _buildTile(
+                  icon: Icons.settings_backup_restore_rounded,
+                  title: 'Restaurar backup',
+                  subtitle: 'Troca de celular? Importe o arquivo .cacbkp aqui',
+                  onTap: _backupBusy ? null : _importBackup,
                 ),
                 const Divider(color: AppColors.border, height: 1),
                 _sectionHeader('Sobre'),

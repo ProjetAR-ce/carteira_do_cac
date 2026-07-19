@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'core/notifications/notification_service.dart';
+import 'core/widget/widget_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,10 @@ void main() async {
   );
 
   await NotificationService.instance.init();
+
+  // Mantém o widget da tela inicial atualizado desde a abertura do app
+  // (sem bloquear a inicialização).
+  WidgetService.sync();
 
   runApp(const ProviderScope(child: CarteiraCacApp()));
 }

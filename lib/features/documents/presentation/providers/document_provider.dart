@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/document_repository.dart';
 import '../../../../core/utils/file_storage.dart';
+import '../../../../core/widget/widget_service.dart';
 import '../../../../shared/models/document_model.dart';
 
 final documentRepositoryProvider = Provider<DocumentRepository>((_) => DocumentRepository());
@@ -27,6 +28,7 @@ class WeaponDocumentsNotifier extends FamilyAsyncNotifier<List<DocumentModel>, i
     final id = await _repo.insert(doc);
     final created = doc.copyWith(id: id);
     state = AsyncData([created, ...state.valueOrNull ?? []]);
+    WidgetService.sync();
     return created;
   }
 
@@ -38,6 +40,7 @@ class WeaponDocumentsNotifier extends FamilyAsyncNotifier<List<DocumentModel>, i
     if (old?.photoPath != null && old!.photoPath != doc.photoPath) {
       await FileStorage.deleteFile(old.photoPath);
     }
+    WidgetService.sync();
   }
 
   Future<void> remove(int id) async {
@@ -46,6 +49,7 @@ class WeaponDocumentsNotifier extends FamilyAsyncNotifier<List<DocumentModel>, i
     await _repo.delete(id);
     state = AsyncData((state.valueOrNull ?? []).where((d) => d.id != id).toList());
     await FileStorage.deleteFile(removed?.photoPath);
+    WidgetService.sync();
   }
 }
 
@@ -71,6 +75,7 @@ class GeneralDocumentsNotifier extends AsyncNotifier<List<DocumentModel>> {
     final id = await _repo.insert(doc);
     final created = doc.copyWith(id: id);
     state = AsyncData([created, ...state.valueOrNull ?? []]);
+    WidgetService.sync();
     return created;
   }
 
@@ -82,6 +87,7 @@ class GeneralDocumentsNotifier extends AsyncNotifier<List<DocumentModel>> {
     if (old?.photoPath != null && old!.photoPath != doc.photoPath) {
       await FileStorage.deleteFile(old.photoPath);
     }
+    WidgetService.sync();
   }
 
   Future<void> remove(int id) async {
@@ -90,6 +96,7 @@ class GeneralDocumentsNotifier extends AsyncNotifier<List<DocumentModel>> {
     await _repo.delete(id);
     state = AsyncData((state.valueOrNull ?? []).where((d) => d.id != id).toList());
     await FileStorage.deleteFile(removed?.photoPath);
+    WidgetService.sync();
   }
 }
 

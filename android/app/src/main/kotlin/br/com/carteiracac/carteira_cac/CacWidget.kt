@@ -26,6 +26,18 @@ class CacWidget : AppWidgetProvider() {
             }
 
             views.setTextViewText(R.id.widget_next_expiry, nextExpiry)
+
+            val habituality = HomeWidgetPlugin.getData(context).getInt("habituality_count", 0)
+            val habitualityYear = HomeWidgetPlugin.getData(context).getInt("habituality_year", 0)
+            if (habitualityYear > 0) {
+                views.setTextViewText(
+                    R.id.widget_habituality,
+                    "🎯 $habituality habitualidade${if (habituality != 1) "s" else ""} em $habitualityYear"
+                )
+            } else {
+                views.setTextViewText(R.id.widget_habituality, "")
+            }
+
             manager.updateAppWidget(id, views)
         }
     }

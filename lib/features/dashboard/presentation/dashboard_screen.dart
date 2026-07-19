@@ -14,6 +14,10 @@ import '../../documents/presentation/providers/document_provider.dart';
 import '../../weapons/presentation/add_weapon_screen.dart';
 import '../../weapons/presentation/weapon_detail_screen.dart';
 import '../../documents/presentation/add_document_screen.dart';
+import '../../ammo/presentation/ammo_screen.dart';
+import '../../approach/presentation/approach_screen.dart';
+import '../../habituality/presentation/habituality_screen.dart';
+import '../../renewal/presentation/renewal_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../sponsors/presentation/sponsor_banner.dart';
 
@@ -50,6 +54,8 @@ class DashboardScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSummaryRow(ref, weapons, expiringAsync),
+                    const SizedBox(height: 12),
+                    _buildQuickActions(context),
                     const SponsorBanner(),
                     const SizedBox(height: 24),
                     _buildSectionTitle('Minhas Armas'),
@@ -167,6 +173,48 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// Atalhos para os recursos do dia a dia do atirador.
+  Widget _buildQuickActions(BuildContext context) {
+    Widget action(IconData icon, String label, Widget screen) {
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen)),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceCard,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              children: [
+                Icon(icon, color: AppColors.accent, size: 22),
+                const SizedBox(height: 6),
+                Text(label,
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          action(Icons.badge_rounded, 'Abordagem', const ApproachScreen()),
+          const SizedBox(width: 10),
+          action(Icons.gps_fixed_rounded, 'Habitualidade', const HabitualityScreen()),
+          const SizedBox(width: 10),
+          action(Icons.inventory_2_rounded, 'Munição', const AmmoScreen()),
+          const SizedBox(width: 10),
+          action(Icons.event_repeat_rounded, 'Renovação', const RenewalScreen()),
+        ],
+      ).animate().fadeIn(duration: 400.ms),
     );
   }
 
