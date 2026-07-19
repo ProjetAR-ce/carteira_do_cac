@@ -23,11 +23,12 @@ void main() async {
 
   await NotificationService.instance.init();
 
-  // Mantém o widget da tela inicial atualizado desde a abertura do app
-  // (sem bloquear a inicialização).
-  WidgetService.sync();
-
   runApp(const ProviderScope(child: CarteiraCacApp()));
+
+  // Mantém o widget da tela inicial atualizado desde a abertura. Precisa
+  // rodar depois do primeiro frame: antes disso os plugins (home_widget,
+  // sqflite) ainda não estão registrados no engine.
+  WidgetsBinding.instance.addPostFrameCallback((_) => WidgetService.sync());
 }
 
 class CarteiraCacApp extends ConsumerWidget {

@@ -57,6 +57,13 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            // R8 desativado: o encolhedor/ofuscador é a causa clássica de
+            // crash na inicialização só em release (classes de plugins
+            // removidas). O custo é apenas um APK maior — aceitável.
+            // Para reativar no futuro, será preciso testar com regras
+            // -keep para cada plugin.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
