@@ -20,6 +20,7 @@ import '../../habituality/presentation/habituality_screen.dart';
 import '../../renewal/presentation/renewal_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../sponsors/presentation/sponsor_banner.dart';
+import '../../support/presentation/support_button.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -109,26 +110,33 @@ class DashboardScreen extends ConsumerWidget {
         titlePadding: const EdgeInsets.only(left: 16, bottom: 12),
         title: Row(
           children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(gradient: AppColors.accentGradient, borderRadius: BorderRadius.circular(8)),
-              child: const Icon(Icons.shield_rounded, size: 18, color: AppColors.textOnAccent),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset('assets/icons/app_icon.png', width: 32, height: 32),
             ),
             const SizedBox(width: 10),
-            const Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Carteira CAC', style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700, height: 1)),
-                Text('Seus documentos em dia', style: TextStyle(color: AppColors.textSecondary, fontSize: 10, height: 1.4)),
-              ],
+            const Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Carteira CAC',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700, height: 1)),
+                  Text('Seus documentos em dia',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 10, height: 1.4)),
+                ],
+              ),
             ),
           ],
         ),
         background: Container(decoration: const BoxDecoration(gradient: AppColors.primaryGradient)),
       ),
       actions: [
+        const SupportButton(),
         IconButton(
           icon: const Icon(Icons.settings_outlined, color: AppColors.textPrimary),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
@@ -193,8 +201,18 @@ class DashboardScreen extends ConsumerWidget {
               children: [
                 Icon(icon, color: AppColors.accent, size: 22),
                 const SizedBox(height: 6),
-                Text(label,
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                // FittedBox encolhe rótulos longos ("Habitualidade") em vez
+                // de quebrar a linha em telas estreitas.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        maxLines: 1,
+                        style: const TextStyle(
+                            color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                  ),
+                ),
               ],
             ),
           ),

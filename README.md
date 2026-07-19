@@ -36,6 +36,14 @@ flutter pub get
 flutter run
 ```
 
+> **Chaves locais (fora do git):** copie
+> `lib/core/constants/secrets.example.dart` para
+> `lib/core/constants/secrets.dart` e preencha a chave da AbacatePay
+> (doações via PIX). Sem ela o app compila normalmente, só desativa a
+> tela de doação. Para assinar o release Android, copie também
+> `android/key.properties` + `android/upload-keystore.jks` da máquina
+> original.
+
 ### Android (APK)
 
 ```bash

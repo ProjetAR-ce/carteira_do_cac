@@ -41,13 +41,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
           'autenticado".',
     ),
     (
-      '4. Uso de internet (banners de apoiadores)',
-      'O único uso de internet é baixar os banners dos apoiadores exibidos na '
-          'tela inicial. É uma requisição comum de download: o servidor que '
-          'hospeda os banners recebe o endereço IP do aparelho para poder '
-          'responder, como em qualquer acesso à web — nenhum dado pessoal ou '
-          'do seu acervo é enviado junto. Os banners ficam salvos no aparelho '
-          'e o app funciona normalmente sem internet.',
+      '4. Uso de internet (banners e doações)',
+      'O app usa internet apenas para: (1) baixar os banners dos apoiadores '
+          'exibidos na tela inicial — uma requisição comum de download, sem '
+          'nenhum dado pessoal ou do seu acervo junto; e (2) gerar o PIX de '
+          'doação, quando VOCÊ decide apoiar o app — nesse caso apenas o '
+          'valor escolhido é enviado ao processador de pagamentos AbacatePay '
+          '(abacatepay.com), que gera o QR Code. Nada do seu acervo é '
+          'enviado. O app funciona normalmente sem internet.',
     ),
     (
       '5. Permissões solicitadas',

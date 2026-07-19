@@ -125,14 +125,14 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
     return Column(
       children: [
         Container(
-          width: 96,
-          height: 96,
           decoration: BoxDecoration(
-            gradient: AppColors.accentGradient,
             borderRadius: BorderRadius.circular(24),
             boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.4), blurRadius: 24, offset: const Offset(0, 8))],
           ),
-          child: const Icon(Icons.shield_rounded, size: 52, color: AppColors.textOnAccent),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Image.asset('assets/icons/app_icon.png', width: 96, height: 96),
+          ),
         ),
         const SizedBox(height: 24),
         const Text('Carteira CAC', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.5)),

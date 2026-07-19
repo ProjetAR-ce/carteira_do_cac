@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../support/presentation/support_screen.dart';
 import 'privacy_policy_screen.dart';
 
 class AboutScreen extends StatefulWidget {
@@ -77,6 +78,14 @@ class _AboutScreenState extends State<AboutScreen> {
             ),
           ),
           const SizedBox(height: 28),
+          _tile(
+            icon: Icons.favorite_rounded,
+            title: 'Apoie o app',
+            subtitle: 'Doe qualquer valor via PIX e mantenha o app no ar',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SupportScreen()),
+            ),
+          ),
           _tile(
             icon: Icons.privacy_tip_outlined,
             title: 'Política de Privacidade',

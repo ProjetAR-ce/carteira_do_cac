@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carteira do CAC — Seus documentos, sempre com você</title>
+  <meta name="description" content="App gratuito e offline para o CAC organizar CR, CRAF, guias de tráfego, habitualidade e munição, com alertas de vencimento.">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, #101b13 0%, #1f3023 100%);
+      color: #e8ede9; min-height: 100vh;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 48px 20px; }
+    .logo {
+      width: 92px; height: 92px; border-radius: 22px; display: block;
+      margin: 0 auto 20px; box-shadow: 0 8px 32px rgba(201,168,92,.25);
+    }
+    h1 { text-align: center; font-size: 1.9rem; letter-spacing: -.5px; }
+    .tagline { text-align: center; color: #a8b5ab; margin: 10px 0 34px; font-size: 1.02rem; }
+    .gold { color: #c9a85c; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .card {
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+      border-radius: 14px; padding: 18px;
+    }
+    .card h3 { font-size: .95rem; margin-bottom: 6px; color: #c9a85c; }
+    .card p { font-size: .85rem; color: #a8b5ab; line-height: 1.5; }
+    .badge {
+      display: block; text-align: center; margin: 34px auto 0; max-width: 420px;
+      background: rgba(201,168,92,.1); border: 1px solid rgba(201,168,92,.35);
+      border-radius: 14px; padding: 16px; font-size: .9rem; color: #d9c79a; line-height: 1.5;
+    }
+    footer { text-align: center; margin-top: 40px; font-size: .8rem; color: #6e7a70; line-height: 1.8; }
+    footer a { color: #c9a85c; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <img class="logo" src="app_icon.png" alt="Logo do Carteira do CAC">
+    <h1>Carteira do <span class="gold">CAC</span></h1>
+    <p class="tagline">Documentos do Colecionador, Atirador Desportivo e Caçador —<br>organizados, com alertas de vencimento, <strong>100% offline</strong>.</p>
+
+    <div class="cards">
+      <div class="card"><h3>🗂️ Documentos em dia</h3><p>CR, CRAF, guias de tráfego e SIGMA com alertas antes de vencer. Foto ou PDF de cada documento no bolso.</p></div>
+      <div class="card"><h3>🎯 Habitualidade</h3><p>Registre treinos e competições e gere o relatório anual em PDF para a renovação do CR.</p></div>
+      <div class="card"><h3>📦 Munição</h3><p>Saldo por calibre com lançamentos de compra e consumo, integrado aos treinos.</p></div>
+      <div class="card"><h3>🔒 Privacidade total</h3><p>Nada sai do seu celular: sem cadastro, sem servidores, sem rastreadores. Proteção por biometria.</p></div>
+    </div>
+
+    <div class="badge">
+      💚 O app é <strong>gratuito</strong> e se mantém com doações via PIX e o apoio de
+      clubes de tiro, despachantes, advogados e lojas do setor.
+      Quer anunciar? <strong>projetoarce@gmail.com</strong>
+    </div>
+
+    <footer>
+      <a href="https://github.com/ProjetAR-ce/carteira_do_cac/blob/main/docs/politica-de-privacidade.md">Política de Privacidade</a>
+      · <a href="mailto:projetoarce@gmail.com">Contato</a><br>
+      © 2026 Carteira do CAC
+    </footer>
+  </div>
+</body>
+</html>

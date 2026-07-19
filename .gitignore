@@ -51,6 +51,7 @@ app.*.map.json
 key.properties
 .env
 .env.*
+lib/core/constants/secrets.dart
 
 # Claude Code (configurações locais da máquina)
 .claude/

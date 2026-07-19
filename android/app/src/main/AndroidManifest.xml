@@ -4,7 +4,7 @@
     <!-- Somente para baixar/atualizar os banners de apoiadores; o app inteiro funciona offline -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="carteira_cac"
+        android:label="Carteira CAC"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

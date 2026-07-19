@@ -35,15 +35,21 @@ operacional** (Android ou iOS). O aplicativo nunca vê, armazena ou tem
 acesso à sua digital ou ao seu rosto — ele apenas recebe do sistema a
 resposta "autenticado" ou "não autenticado".
 
-## 4. Uso de internet (banners de apoiadores)
+## 4. Uso de internet (banners e doações)
 
-O único uso de internet do aplicativo é baixar os banners dos apoiadores
-(clubes de tiro, despachantes, lojas etc.) exibidos na tela inicial. Essa
-é uma requisição comum de download: como em qualquer acesso à web, o
-servidor que hospeda os banners recebe o endereço IP do aparelho para
-poder responder — nenhum dado pessoal ou do seu acervo é enviado junto.
-Os banners ficam salvos no aparelho e o aplicativo funciona normalmente
-sem internet.
+O aplicativo usa internet apenas em duas situações:
+
+1. **Banners de apoiadores** (clubes de tiro, despachantes, lojas etc.)
+   exibidos na tela inicial — uma requisição comum de download: como em
+   qualquer acesso à web, o servidor recebe o endereço IP do aparelho para
+   poder responder; nenhum dado pessoal ou do seu acervo é enviado junto.
+   Os banners ficam salvos no aparelho.
+2. **Doação por PIX**, quando você decide apoiar o app — apenas o valor
+   escolhido é enviado ao processador de pagamentos
+   [AbacatePay](https://www.abacatepay.com), que gera o QR Code da
+   cobrança. Nada do seu acervo é enviado.
+
+O aplicativo funciona normalmente sem internet.
 
 ## 5. Permissões solicitadas
 
