@@ -67,6 +67,19 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.3
+
+# Gera os ícones do app (Android + iOS) a partir da arte em assets/icons.
+# Para regerar: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/app_icon.png"
+  adaptive_icon_background: "#1F3023"
+  # O gerador já aplica inset de 16% no foreground (zona segura do círculo),
+  # então usamos a mesma arte em tela cheia do ícone.
+  adaptive_icon_foreground: "assets/icons/app_icon.png"
+  remove_alpha_ios: true
 
 flutter:
   uses-material-design: true

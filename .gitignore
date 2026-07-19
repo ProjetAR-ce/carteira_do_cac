@@ -54,3 +54,7 @@ key.properties
 
 # Claude Code (configurações locais da máquina)
 .claude/
+
+# Favicons de web gerados externamente (não usados pelo app nativo;
+# a arte-fonte dos ícones é logo_carteiradocac.png / assets/icons)
+favicon_carteiradocac.zip
