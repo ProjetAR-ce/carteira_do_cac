@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../about/presentation/about_screen.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/presentation/pin_screen.dart';
 
@@ -135,9 +136,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _sectionHeader('Sobre'),
                 _buildTile(
                   icon: Icons.info_outline_rounded,
-                  title: 'Carteira CAC',
-                  subtitle: 'Versão 1.0.0 — Seus dados ficam apenas no seu dispositivo',
-                  onTap: null,
+                  title: 'Sobre o Carteira do CAC',
+                  subtitle: 'Versão, política de privacidade e contato',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AboutScreen()),
+                  ),
                 ),
                 _buildTile(
                   icon: Icons.logout_rounded,

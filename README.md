@@ -64,6 +64,13 @@ lib/
 └── shared/          # modelos e widgets reutilizáveis
 ```
 
+## Privacidade
+
+Todos os dados ficam apenas no aparelho do usuário — nada é coletado ou
+enviado a servidores. Política completa em
+[docs/politica-de-privacidade.md](docs/politica-de-privacidade.md)
+(use esta URL do GitHub nas fichas da Play Store / App Store).
+
 ## Testes
 
 ```bash
