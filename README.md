@@ -9,8 +9,13 @@ Carteira digital para o **CAC** (Colecionador, Atirador Desportivo e Caçador) �
 - **Anexos**: fotografe o documento com a câmera, escolha uma foto da galeria ou **anexe um PDF direto dos arquivos do celular**. Visualizador embutido de imagem e PDF.
 - **Alertas de vencimento**: notificações locais antes dos documentos vencerem, com status colorido (em dia, atenção, alerta, urgente, vencido).
 - **Proteção por biometria**: na primeira abertura o app pergunta se você quer protegê-lo com o bloqueio do próprio celular (Face ID / Touch ID / digital / PIN / padrão). Também é possível criar um PIN exclusivo do app.
+- **Habitualidade**: registro de treinos e competições por ano, com relatório anual em **PDF** para a renovação do CR.
+- **Controle de munição**: saldo por calibre (compras − consumo); registrar um treino pode descontar do estoque automaticamente.
+- **Modo abordagem**: documentos essenciais em tela cheia (CR primeiro, depois os de cada arma) para mostrar rapidamente numa fiscalização.
+- **Renovação do CR**: checklist persistente do que juntar + contatos de apoio (despachante, advogado, clube) com atalho de WhatsApp e ligação.
+- **Backup criptografado**: exporta um arquivo `.cacbkp` (AES-256 com senha) com todo o acervo, fotos e PDFs — restaure em qualquer celular novo.
 - **Offline-first**: todos os dados ficam no aparelho (SQLite + armazenamento seguro). Nada é enviado para servidores.
-- **Widget** de tela inicial (Android) com resumo dos vencimentos.
+- **Widget** de tela inicial (Android) com vencimentos e habitualidades do ano.
 
 ## Stack
 
