@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_storage.dart';
 import '../../../shared/models/weapon.dart';
+import '../../../shared/widgets/weapon_type_art.dart';
 import 'providers/weapon_provider.dart';
 
 class AddWeaponScreen extends ConsumerStatefulWidget {
@@ -149,12 +150,34 @@ class _AddWeaponScreenState extends ConsumerState<AddWeaponScreen> {
         clipBehavior: Clip.hardEdge,
         child: _photoPath != null
             ? Image.file(File(_photoPath!), fit: BoxFit.cover)
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+            : Stack(
+                fit: StackFit.expand,
                 children: [
-                  Icon(Icons.add_a_photo_rounded, size: 48, color: AppColors.textDisabled),
-                  const SizedBox(height: 8),
-                  const Text('Adicionar foto da arma', style: TextStyle(color: AppColors.textSecondary)),
+                  WeaponTypeArt(type: _selectedType),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                      color: Colors.black.withValues(alpha: 0.45),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add_a_photo_rounded, size: 16, color: Colors.white),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('Imagem padrão do tipo — toque para trocar por foto real',
+                                  maxLines: 1,
+                                  style: TextStyle(color: Colors.white, fontSize: 12)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
       ),

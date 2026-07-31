@@ -78,13 +78,16 @@ enum WeaponType {
   pistola('Pistola'),
   revolver('Revólver'),
   espingarda('Espingarda'),
-  rifle('Rifle'),
-  carabina('Carabina'),
+  carabina('Carabina/Fuzil'),
   outro('Outro');
 
   final String label;
   const WeaponType(this.label);
 
-  static WeaponType fromString(String value) =>
-      WeaponType.values.firstWhere((e) => e.name == value, orElse: () => WeaponType.outro);
+  /// Aceita valores legados gravados como "rifle" (enum antigo, fundido
+  /// com "carabina" pois são o mesmo tipo de arma na prática).
+  static WeaponType fromString(String value) {
+    if (value == 'rifle') return WeaponType.carabina;
+    return WeaponType.values.firstWhere((e) => e.name == value, orElse: () => WeaponType.outro);
+  }
 }

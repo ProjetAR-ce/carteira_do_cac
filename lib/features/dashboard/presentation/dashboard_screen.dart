@@ -9,18 +9,16 @@ import '../../../shared/models/weapon.dart';
 import '../../../shared/models/document_model.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/document_viewer_screen.dart';
+import '../../../shared/widgets/weapon_type_art.dart';
 import '../../weapons/presentation/providers/weapon_provider.dart';
 import '../../documents/presentation/providers/document_provider.dart';
 import '../../weapons/presentation/add_weapon_screen.dart';
 import '../../weapons/presentation/weapon_detail_screen.dart';
 import '../../documents/presentation/add_document_screen.dart';
-import '../../ammo/presentation/ammo_screen.dart';
-import '../../approach/presentation/approach_screen.dart';
-import '../../habituality/presentation/habituality_screen.dart';
-import '../../renewal/presentation/renewal_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../sponsors/presentation/sponsor_banner.dart';
 import '../../support/presentation/support_button.dart';
+import 'widgets/app_drawer.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -33,6 +31,7 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      drawer: const AppDrawer(),
       body: RefreshIndicator(
         color: AppColors.accent,
         backgroundColor: AppColors.surfaceCard,
@@ -54,9 +53,11 @@ class DashboardScreen extends ConsumerWidget {
                 data: (weapons) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildSummaryRow(ref, weapons, expiringAsync),
-                    const SizedBox(height: 12),
-                    _buildQuickActions(context),
+                    expiringAsync.when(
+                      loading: () => const SizedBox(),
+                      error: (e, s) => const SizedBox(),
+                      data: (docs) => _buildUrgentAlerts(docs, weapons),
+                    ),
                     const SponsorBanner(),
                     const SizedBox(height: 24),
                     _buildSectionTitle('Minhas Armas'),
@@ -71,14 +72,6 @@ class DashboardScreen extends ConsumerWidget {
                       loading: () => const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(color: AppColors.accent))),
                       error: (e, _) => const SizedBox(),
                       data: (docs) => _buildGeneralDocsList(context, ref, docs),
-                    ),
-                    const SizedBox(height: 24),
-                    _buildSectionTitle('Documentos vencendo em breve'),
-                    const SizedBox(height: 12),
-                    expiringAsync.when(
-                      loading: () => const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(color: AppColors.accent))),
-                      error: (e, s) => const SizedBox(),
-                      data: (docs) => _buildAlertsList(docs),
                     ),
                     const SizedBox(height: 100),
                   ],
@@ -116,20 +109,10 @@ class DashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(width: 10),
             const Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Carteira CAC',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700, height: 1)),
-                  Text('Seus documentos em dia',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 10, height: 1.4)),
-                ],
-              ),
+              child: Text('Carteira CAC',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -145,93 +128,64 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSummaryRow(WidgetRef ref, List<Weapon> weapons, AsyncValue<List<DocumentModel>> expiringAsync) {
-    final expiring = expiringAsync.valueOrNull ?? [];
-    final expired = expiring.where((d) => d.expiryStatus == ExpiryStatus.expired).length;
-    final alerts = expiring.where((d) => d.expiryStatus != ExpiryStatus.expired && d.expiryStatus != ExpiryStatus.ok && d.expiryStatus != ExpiryStatus.noExpiry).length;
+  /// Mini-banners vermelhos para documentos vencendo em até 7 dias (ou já
+  /// vencidos) — pensados para chamar atenção sem depender dos cards de
+  /// resumo ambíguos que os testadores reportaram como confusos.
+  Widget _buildUrgentAlerts(List<DocumentModel> docs, List<Weapon> weapons) {
+    final weaponNames = {for (final w in weapons) w.id: w.name};
+    final urgent = docs.where((d) {
+      final days = d.daysUntilExpiry;
+      return days != null && days <= 7;
+    }).toList();
+    if (urgent.isEmpty) return const SizedBox();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Row(
-        children: [
-          _summaryCard(weapons.length.toString(), 'Armas', AppColors.accent),
-          const SizedBox(width: 10),
-          _summaryCard(alerts.toString(), 'Alertas', AppColors.statusWarning),
-          const SizedBox(width: 10),
-          _summaryCard(expired.toString(), 'Vencidos', AppColors.statusUrgent),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
+      child: Column(
+        children: urgent.map((doc) {
+          final docType = DocumentType.fromCode(doc.type);
+          final owner = doc.weaponId != null ? weaponNames[doc.weaponId] : null;
+          final subject = owner != null ? '${docType.label} da sua $owner' : 'Seu ${docType.label}';
+          final days = doc.daysUntilExpiry!;
+          final when = days < 0
+              ? 'venceu há ${-days} dia${-days == 1 ? '' : 's'}'
+              : days == 0
+                  ? 'vence hoje'
+                  : 'vence em $days dia${days == 1 ? '' : 's'}';
 
-  Widget _summaryCard(String count, String label, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-        ),
-        child: Column(
-          children: [
-            Text(count, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: color)),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Atalhos para os recursos do dia a dia do atirador.
-  Widget _buildQuickActions(BuildContext context) {
-    Widget action(IconData icon, String label, Widget screen) {
-      return Expanded(
-        child: GestureDetector(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen)),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surfaceCard,
+              color: AppColors.statusUrgent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.statusUrgent.withValues(alpha: 0.4)),
             ),
-            child: Column(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, color: AppColors.accent, size: 22),
-                const SizedBox(height: 6),
-                // FittedBox encolhe rótulos longos ("Habitualidade") em vez
-                // de quebrar a linha em telas estreitas.
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label,
-                        maxLines: 1,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                const Icon(Icons.warning_rounded, color: AppColors.statusUrgent, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '$subject $when. ',
+                          style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                        const TextSpan(
+                          text: 'Entre em contato com o seu despachante para resolver essa pendência.',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          action(Icons.badge_rounded, 'Abordagem', const ApproachScreen()),
-          const SizedBox(width: 10),
-          action(Icons.gps_fixed_rounded, 'Habitualidade', const HabitualityScreen()),
-          const SizedBox(width: 10),
-          action(Icons.inventory_2_rounded, 'Munição', const AmmoScreen()),
-          const SizedBox(width: 10),
-          action(Icons.event_repeat_rounded, 'Renovação', const RenewalScreen()),
-        ],
+          );
+        }).toList(),
       ).animate().fadeIn(duration: 400.ms),
     );
   }
@@ -350,72 +304,6 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildAlertsList(List<DocumentModel> docs) {
-    if (docs.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.statusOk.withValues(alpha: 0.3)),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.check_circle_outline_rounded, color: AppColors.statusOk, size: 24),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Tudo em ordem', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
-                    Text('Nenhum documento vencendo nos próximos 90 dias', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final fmt = DateFormat('dd/MM/yyyy');
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: docs.take(5).map((doc) {
-          final docType = DocumentType.fromCode(doc.type);
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceCard,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: doc.expiryStatus.color.withValues(alpha: 0.3)),
-            ),
-            child: Row(
-              children: [
-                Icon(docType.icon, color: doc.expiryStatus.color, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(doc.title, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
-                      if (doc.expiryDate != null)
-                        Text('Vence ${fmt.format(doc.expiryDate!)}', style: TextStyle(color: doc.expiryStatus.color, fontSize: 11)),
-                    ],
-                  ),
-                ),
-                StatusBadge(status: doc.expiryStatus, compact: true),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
 }
 
 /// Card quadrado de arma no estilo "carteira digital" (Google Wallet):
@@ -460,10 +348,7 @@ class _WeaponCard extends ConsumerWidget {
               flex: 3,
               child: weapon.photoPath != null
                   ? Image.file(File(weapon.photoPath!), fit: BoxFit.cover, width: double.infinity)
-                  : Container(
-                      decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-                      child: const Center(child: Icon(Icons.security_rounded, size: 40, color: Colors.white24)),
-                    ),
+                  : WeaponTypeArt(type: WeaponType.fromString(weapon.type), padding: 16),
             ),
             Expanded(
               flex: 2,

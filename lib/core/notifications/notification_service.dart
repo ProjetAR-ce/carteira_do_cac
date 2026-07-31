@@ -15,6 +15,7 @@ class NotificationService {
     AppConstants.alertDays60,
     AppConstants.alertDays30,
     AppConstants.alertDays15,
+    AppConstants.alertDays7,
   ];
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -51,8 +52,11 @@ class NotificationService {
       if (alertDate.isAfter(DateTime.now())) {
         await _scheduleNotification(
           id: doc.id! * 100 + days,
-          title: 'Documento vencendo em $days dias',
-          body: '${doc.title} vence em ${_formatDate(doc.expiryDate!)}',
+          // Mensagem propositalmente genérica (não revela qual documento
+          // nem a data): o objetivo é trazer o usuário de volta pro app,
+          // onde estão os detalhes e o banner de patrocinador.
+          title: '⚠️ Há pendências a resolver',
+          body: 'Há pendências a resolver nos seus documentos. Abra o app para verificar.',
           scheduledDate: alertDate,
         );
       }
@@ -118,7 +122,4 @@ class NotificationService {
       ),
     );
   }
-
-  String _formatDate(DateTime date) =>
-      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 }

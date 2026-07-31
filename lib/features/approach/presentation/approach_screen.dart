@@ -49,7 +49,7 @@ class _ApproachScreenState extends ConsumerState<ApproachScreen> {
         loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
         error: (e, _) => Center(child: Text('Erro: $e', style: const TextStyle(color: AppColors.statusUrgent))),
         data: (allDocs) {
-          final docs = _sortForApproach(allDocs.where((d) => d.photoPath != null).toList());
+          final docs = _sortForApproach(List.of(allDocs));
           if (docs.isEmpty) return _buildEmpty();
           return Stack(
             children: [
@@ -86,14 +86,58 @@ class _ApproachScreenState extends ConsumerState<ApproachScreen> {
   }
 
   Widget _buildPage(DocumentModel doc) {
-    final isPdf = FileStorage.isPdf(doc.photoPath);
+    final path = doc.photoPath;
+    if (path == null || !File(path).existsSync()) {
+      return _buildTextOnlyPage(doc);
+    }
+    final isPdf = FileStorage.isPdf(path);
     return isPdf
-        ? PDFView(filePath: doc.photoPath!)
+        ? PDFView(filePath: path)
         : Center(
             child: InteractiveViewer(
-              child: Image.file(File(doc.photoPath!)),
+              child: Image.file(File(path)),
             ),
           );
+  }
+
+  /// Documento sem foto/PDF anexado (ou com arquivo que sumiu do disco):
+  /// mostra os dados que o app tem, em vez de deixar a tela em branco —
+  /// era isso que fazia a Abordagem parecer "quebrada" quando o usuário
+  /// não anexava imagem (algo opcional no cadastro).
+  Widget _buildTextOnlyPage(DocumentModel doc) {
+    final docType = DocumentType.fromCode(doc.type);
+    final fmt = DateFormat('dd/MM/yyyy');
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(docType.icon, size: 72, color: AppColors.accent),
+            const SizedBox(height: 20),
+            Text(
+              doc.title,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 22),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            if (doc.expiryDate != null)
+              Text(
+                'Válido até ${fmt.format(doc.expiryDate!)}',
+                style: TextStyle(color: doc.expiryStatus.color, fontSize: 15, fontWeight: FontWeight.w600),
+              )
+            else
+              const Text('Sem validade definida', style: TextStyle(color: AppColors.textDisabled, fontSize: 15)),
+            const SizedBox(height: 16),
+            const Text(
+              'Nenhuma foto ou PDF anexado a este documento.',
+              style: TextStyle(color: AppColors.textDisabled, fontSize: 12),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildTopBar(List<DocumentModel> docs, Map<int, String> weaponNames) {
@@ -163,13 +207,13 @@ class _ApproachScreenState extends ConsumerState<ApproachScreen> {
               const Icon(Icons.badge_outlined, size: 52, color: AppColors.textDisabled),
               const SizedBox(height: 12),
               const Text(
-                'Nenhum documento com foto ou PDF anexado',
+                'Nenhum documento cadastrado',
                 style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 15),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 4),
               const Text(
-                'Anexe as imagens dos seus documentos para exibi-los aqui em tela cheia.',
+                'Cadastre seus documentos (CR, CRAF, Guia de Tráfego...) para exibi-los aqui rapidamente numa abordagem.',
                 style: TextStyle(color: AppColors.textDisabled, fontSize: 13),
                 textAlign: TextAlign.center,
               ),

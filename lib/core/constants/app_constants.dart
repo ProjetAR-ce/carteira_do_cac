@@ -16,4 +16,5 @@ class AppConstants {
   static const int alertDays60 = 60;
   static const int alertDays30 = 30;
   static const int alertDays15 = 15;
+  static const int alertDays7 = 7;
 }

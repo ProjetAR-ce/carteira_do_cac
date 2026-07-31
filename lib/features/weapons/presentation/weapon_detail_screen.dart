@@ -9,6 +9,7 @@ import '../../../shared/models/weapon.dart';
 import '../../../shared/models/document_model.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/document_viewer_screen.dart';
+import '../../../shared/widgets/weapon_type_art.dart';
 import '../../documents/presentation/providers/document_provider.dart';
 import '../../documents/presentation/add_document_screen.dart';
 import 'add_weapon_screen.dart';
@@ -51,12 +52,7 @@ class WeaponDetailScreen extends ConsumerWidget {
               title: Text(weapon.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               background: weapon.photoPath != null
                   ? Image.file(File(weapon.photoPath!), fit: BoxFit.cover)
-                  : Container(
-                      decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-                      child: const Center(
-                        child: Icon(Icons.security_rounded, size: 80, color: Colors.white24),
-                      ),
-                    ),
+                  : WeaponTypeArt(type: WeaponType.fromString(weapon.type), padding: 48),
             ),
           ),
           SliverToBoxAdapter(

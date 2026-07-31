@@ -35,9 +35,6 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   timezone: ^0.10.1
 
-  # Widget na tela inicial
-  home_widget: ^0.7.0
-
   # Câmera e galeria
   image_picker: ^1.1.2
 
@@ -86,5 +83,6 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/weapons/
     - assets/icons/
     - assets/animations/

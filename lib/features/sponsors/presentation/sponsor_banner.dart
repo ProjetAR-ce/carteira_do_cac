@@ -54,10 +54,21 @@ class _SponsorBannerState extends ConsumerState<SponsorBanner> {
     } catch (_) {}
   }
 
+  Future<void> _openAdvertiseContact() async {
+    final uri = Uri(
+      scheme: 'mailto',
+      path: 'projetoarce@gmail.com',
+      query: 'subject=${Uri.encodeComponent('Quero anunciar no Carteira do CAC')}',
+    );
+    try {
+      await launchUrl(uri);
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final sponsors = ref.watch(sponsorsProvider);
-    if (sponsors.isEmpty) return const SizedBox.shrink();
+    if (sponsors.isEmpty) return _buildHouseAd();
     _syncTimer(sponsors.length);
 
     return Padding(
@@ -113,6 +124,57 @@ class _SponsorBannerState extends ConsumerState<SponsorBanner> {
               }),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  /// Anúncio da casa exibido no mesmo espaço/formato do carrossel quando
+  /// não há nenhum patrocinador ativo — mantém o layout estável e convida
+  /// despachantes, clubes de tiro e advogados a anunciar no app.
+  Widget _buildHouseAd() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'APOIO',
+            style: TextStyle(
+              color: AppColors.textDisabled,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: AspectRatio(
+              aspectRatio: 3,
+              child: GestureDetector(
+                onTap: _openAdvertiseContact,
+                child: Container(
+                  decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.campaign_rounded, color: Colors.white70, size: 26),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'É despachante, dono de clube de tiro ou advogado? Anuncie aqui no Carteira do CAC.',
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

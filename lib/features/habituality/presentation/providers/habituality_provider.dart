@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/widget/widget_service.dart';
 import '../../../../shared/models/habituality_entry.dart';
 import '../../data/habituality_repository.dart';
 
@@ -30,12 +29,10 @@ class HabitualityNotifier extends FamilyAsyncNotifier<List<HabitualityEntry>, in
     await _repo.insert(entry);
     state = AsyncData(await _repo.getByYear(arg));
     ref.invalidate(habitualityYearsProvider);
-    WidgetService.sync();
   }
 
   Future<void> remove(int id) async {
     await _repo.delete(id);
     state = AsyncData((state.valueOrNull ?? []).where((e) => e.id != id).toList());
-    WidgetService.sync();
   }
 }

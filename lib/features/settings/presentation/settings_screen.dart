@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widget/widget_service.dart';
 import '../../about/presentation/about_screen.dart';
 import '../../ammo/presentation/providers/ammo_provider.dart';
 import '../../auth/data/auth_service.dart';
@@ -214,7 +213,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ref.invalidate(habitualityYearsProvider);
       ref.invalidate(renewalTasksProvider);
       ref.invalidate(renewalContactsProvider);
-      WidgetService.sync();
       _showSnack('Backup restaurado com sucesso!');
     } on BackupException catch (e) {
       _showSnack(e.message);
@@ -266,7 +264,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildTile(
                   icon: Icons.notifications_active_outlined,
                   title: 'Alertas de vencimento',
-                  subtitle: 'Avisos com 90, 60, 30 e 15 dias de antecedência',
+                  subtitle: 'Avisos com 90, 60, 30, 15 e 7 dias de antecedência',
                   onTap: null,
                 ),
                 const Divider(color: AppColors.border, height: 1),

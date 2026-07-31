@@ -42,9 +42,18 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
   DateTime? _expiryDate;
   String? _photoPath;
   bool _loading = false;
+  bool _submitted = false;
 
   bool get _isEdit => widget.document != null;
   bool get _isGeneral => widget.weaponId == null;
+
+  /// CR, CRAF e Guia de Tráfego precisam de vencimento pra o app calcular
+  /// os alertas — os demais tipos (nota fiscal, SIGMA, clube, outro)
+  /// continuam opcionais.
+  bool get _expiryRequired =>
+      _selectedType == DocumentType.cr ||
+      _selectedType == DocumentType.craf ||
+      _selectedType == DocumentType.guiaTrafego;
 
   List<DocumentType> get _availableTypes {
     final base = DocumentType.forContext(isGeneral: _isGeneral);
@@ -113,7 +122,9 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    setState(() => _submitted = true);
+    final expiryMissing = _expiryRequired && _expiryDate == null;
+    if (!_formKey.currentState!.validate() || expiryMissing) return;
     setState(() => _loading = true);
 
     final doc = DocumentModel(
@@ -212,12 +223,29 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
             ),
             const SizedBox(height: 12),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: _buildDateField('Data de emissão', _issueDate, fmt, false)),
                 const SizedBox(width: 12),
-                Expanded(child: _buildDateField('Data de validade', _expiryDate, fmt, true)),
+                Expanded(
+                  child: _buildDateField(
+                    _expiryRequired ? 'Data de validade *' : 'Data de validade',
+                    _expiryDate,
+                    fmt,
+                    true,
+                    isError: _submitted && _expiryRequired && _expiryDate == null,
+                  ),
+                ),
               ],
             ),
+            if (_submitted && _expiryRequired && _expiryDate == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 4),
+                child: Text(
+                  'Informe o vencimento de ${_selectedType.label} para o app avisar quando estiver perto de vencer.',
+                  style: const TextStyle(color: AppColors.statusUrgent, fontSize: 11.5),
+                ),
+              ),
             const SizedBox(height: 16),
             _buildPhotoSection(),
             const SizedBox(height: 12),
@@ -284,7 +312,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
     );
   }
 
-  Widget _buildDateField(String label, DateTime? date, DateFormat fmt, bool isExpiry) {
+  Widget _buildDateField(String label, DateTime? date, DateFormat fmt, bool isExpiry, {bool isError = false}) {
     return GestureDetector(
       onTap: () => _pickDate(isExpiry: isExpiry),
       child: Container(
@@ -292,12 +320,12 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
         decoration: BoxDecoration(
           color: AppColors.surfaceVariant,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: isError ? AppColors.statusUrgent : AppColors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: AppColors.textDisabled, fontSize: 11)),
+            Text(label, style: TextStyle(color: isError ? AppColors.statusUrgent : AppColors.textDisabled, fontSize: 11)),
             const SizedBox(height: 4),
             Text(
               date != null ? fmt.format(date) : 'Selecionar',
