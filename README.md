@@ -52,7 +52,9 @@ Todos os dados ficam **apenas no aparelho** do usuário — nada é coletado
 ou enviado a servidores. A única chamada de rede do app é para buscar a
 lista de banners de patrocinadores (sem nenhum dado do usuário). Política
 completa em
-[docs/politica-de-privacidade.md](docs/politica-de-privacidade.md).
+[docs/politica-de-privacidade.md](docs/politica-de-privacidade.md) —
+versão pública (usar nas fichas da Play Store / App Store):
+https://projetar-ce.github.io/carteira_do_cac/politica-de-privacidade.html
 
 ## 🧱 Stack
 
