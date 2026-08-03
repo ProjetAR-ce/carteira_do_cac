@@ -135,6 +135,12 @@ class RenewalScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  secondary: IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.textDisabled),
+                    constraints: const BoxConstraints(),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _confirmDeleteTask(context, ref, task),
+                  ),
                 ),
               ListTile(
                 dense: true,
@@ -315,6 +321,11 @@ class _ContactCard extends ConsumerWidget {
                   onPressed: _call,
                 ),
               ],
+              IconButton(
+                tooltip: 'Excluir',
+                icon: const Icon(Icons.delete_outline_rounded, color: AppColors.textDisabled, size: 20),
+                onPressed: () => _confirmDelete(context, ref),
+              ),
             ],
           ),
         ),

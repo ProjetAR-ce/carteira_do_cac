@@ -219,6 +219,12 @@ class WeaponDetailScreen extends ConsumerWidget {
                         padding: const EdgeInsets.all(6),
                         onPressed: () => _editDocument(context, doc),
                       ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.statusUrgent),
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(6),
+                        onPressed: () => _confirmDeleteDoc(context, ref, doc),
+                      ),
                       if (doc.photoPath != null)
                         Icon(
                           FileStorage.isPdf(doc.photoPath) ? Icons.picture_as_pdf_rounded : Icons.image_rounded,

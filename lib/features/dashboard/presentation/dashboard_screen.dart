@@ -100,7 +100,10 @@ class DashboardScreen extends ConsumerWidget {
       backgroundColor: AppColors.primary,
       expandedHeight: 90,
       flexibleSpace: FlexibleSpaceBar(
-        titlePadding: const EdgeInsets.only(left: 16, bottom: 12),
+        // left:56 libera o espaço do botão do menu lateral (o Scaffold já
+        // insere esse botão automaticamente por existir um Drawer) — sem
+        // isso ele fica por cima do ícone/nome do app.
+        titlePadding: const EdgeInsets.only(left: 56, bottom: 12),
         title: Row(
           children: [
             ClipRRect(
@@ -451,11 +454,22 @@ class _GeneralDocCard extends ConsumerWidget {
                 children: [
                   StatusBadge(status: doc.expiryStatus, compact: true),
                   const SizedBox(height: 2),
-                  IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.textDisabled),
-                    constraints: const BoxConstraints(),
-                    padding: const EdgeInsets.all(6),
-                    onPressed: () => _editDocument(context, ref),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.textDisabled),
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(6),
+                        onPressed: () => _editDocument(context, ref),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.statusUrgent),
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(6),
+                        onPressed: () => _confirmDelete(context, ref),
+                      ),
+                    ],
                   ),
                 ],
               ),

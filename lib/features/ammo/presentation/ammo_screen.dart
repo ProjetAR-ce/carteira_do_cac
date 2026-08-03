@@ -185,9 +185,20 @@ class _EntryCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              Text(
-                '${purchase ? '+' : '-'}${entry.quantity}',
-                style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w800),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${purchase ? '+' : '-'}${entry.quantity}',
+                    style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.textDisabled),
+                    constraints: const BoxConstraints(),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _confirmDelete(context, ref),
+                  ),
+                ],
               ),
             ],
           ),
