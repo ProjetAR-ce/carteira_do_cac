@@ -6,8 +6,9 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../../shared/models/habituality_entry.dart';
 
-/// Gera o relatório anual de habitualidade em PDF, pronto para anexar ao
-/// processo de renovação ou entregar ao despachante.
+/// Gera o relatório anual do lembrete de frequências em PDF — um controle
+/// pessoal do atirador, não o comprovante oficial de habitualidade (esse é
+/// sempre o livro/ata do clube onde a atividade foi realizada).
 class HabitualityPdf {
   static const _green = PdfColor.fromInt(0xFF1F3023);
   static const _gold = PdfColor.fromInt(0xFFC9A85C);
@@ -17,12 +18,10 @@ class HabitualityPdf {
     required List<HabitualityEntry> entries,
   }) async {
     final fmt = DateFormat('dd/MM/yyyy');
+    final timeFmt = DateFormat('HH:mm');
     final doc = pw.Document();
 
     final sorted = [...entries]..sort((a, b) => a.date.compareTo(b.date));
-    final totalShots = sorted.fold<int>(0, (sum, e) => sum + e.shots);
-    final trainings = sorted.where((e) => e.activityType == ActivityType.treino).length;
-    final competitions = sorted.where((e) => e.activityType == ActivityType.competicao).length;
 
     doc.addPage(
       pw.MultiPage(
@@ -50,12 +49,12 @@ class HabitualityPdf {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      'Relatório de Habitualidade',
+                      'Lembrete de Frequências',
                       style: pw.TextStyle(color: PdfColors.white, fontSize: 18, fontWeight: pw.FontWeight.bold),
                     ),
                     pw.SizedBox(height: 2),
                     pw.Text(
-                      'Registro de treinos e competições — Ano $year',
+                      'Controle pessoal de idas ao clube — Ano $year',
                       style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 10),
                     ),
                   ],
@@ -70,26 +69,19 @@ class HabitualityPdf {
           pw.SizedBox(height: 16),
           pw.Row(
             children: [
-              _stat('Registros', '${sorted.length}'),
-              pw.SizedBox(width: 10),
-              _stat('Treinos', '$trainings'),
-              pw.SizedBox(width: 10),
-              _stat('Competições', '$competitions'),
-              pw.SizedBox(width: 10),
-              _stat('Disparos', '$totalShots'),
+              _stat(sorted.length == 1 ? 'Registro' : 'Registros', '${sorted.length}'),
             ],
           ),
           pw.SizedBox(height: 16),
           pw.TableHelper.fromTextArray(
-            headers: ['Data', 'Atividade', 'Clube / Local', 'Calibre', 'Disparos'],
+            headers: ['Data', 'Hora', 'Clube', 'Arma'],
             data: [
               for (final e in sorted)
                 [
                   fmt.format(e.date),
-                  e.activityType.label,
+                  timeFmt.format(e.date),
                   e.club,
                   e.caliber ?? '-',
-                  '${e.shots}',
                 ],
             ],
             headerStyle: pw.TextStyle(color: PdfColors.white, fontSize: 9, fontWeight: pw.FontWeight.bold),
@@ -99,10 +91,9 @@ class HabitualityPdf {
             oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF2F4F0)),
             columnWidths: {
               0: const pw.FlexColumnWidth(1.4),
-              1: const pw.FlexColumnWidth(1.4),
+              1: const pw.FlexColumnWidth(1),
               2: const pw.FlexColumnWidth(3),
-              3: const pw.FlexColumnWidth(1.2),
-              4: const pw.FlexColumnWidth(1),
+              3: const pw.FlexColumnWidth(2),
             },
           ),
           pw.SizedBox(height: 14),
@@ -116,7 +107,7 @@ class HabitualityPdf {
     );
 
     final dir = await getTemporaryDirectory();
-    final file = File(p.join(dir.path, 'habitualidade_$year.pdf'));
+    final file = File(p.join(dir.path, 'frequencias_$year.pdf'));
     await file.writeAsBytes(await doc.save());
     return file;
   }

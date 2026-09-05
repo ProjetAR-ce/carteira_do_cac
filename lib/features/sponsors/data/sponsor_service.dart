@@ -4,15 +4,47 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../../../core/constants/app_constants.dart';
 
-/// Patrocinador exibido no banner do dashboard. [imagePath] aponta para a
-/// cópia local da imagem — o banner nunca depende da rede para renderizar.
+/// Espaços de patrocínio do painel do dashboard, na ordem em que aparecem
+/// na tela (esquerda para a direita). Cada anunciante ocupa o quadrado da
+/// sua categoria — assim um clube nunca disputa espaço com uma loja.
+enum SponsorCategory {
+  clube('clube'),
+  loja('loja'),
+  despachante('despachante');
+
+  final String code;
+  const SponsorCategory(this.code);
+
+  /// Aceita variações comuns do JSON ('Clubes', 'LOJA', 'despachantes').
+  /// Retorna null quando a categoria não foi informada ou não é conhecida —
+  /// nesse caso o banner encaixa o patrocinador em algum quadrado vago, em
+  /// vez de simplesmente não mostrar ninguém.
+  static SponsorCategory? fromCode(String? code) {
+    if (code == null) return null;
+    final normalized = code.trim().toLowerCase();
+    for (final c in SponsorCategory.values) {
+      if (normalized == c.code || normalized == '${c.code}s') return c;
+    }
+    return null;
+  }
+}
+
+/// Patrocinador exibido no painel do dashboard. [imagePath] aponta para a
+/// cópia local da imagem — o painel nunca depende da rede para renderizar.
 class Sponsor {
   final String id;
   final String name;
   final String? link;
   final String imagePath;
+  final SponsorCategory? category;
 
-  const Sponsor({required this.id, required this.name, this.link, required this.imagePath});
+  const Sponsor({
+    required this.id,
+    required this.name,
+    this.link,
+    required this.imagePath,
+    this.category,
+  });
 }
 
 /// Mantém os banners funcionando offline: o app mostra imediatamente o que
@@ -47,6 +79,7 @@ class SponsorService {
             name: e['name'] as String,
             link: e['link'] as String?,
             imagePath: imagePath,
+            category: SponsorCategory.fromCode(e['category'] as String?),
           ));
         }
       }
@@ -92,6 +125,7 @@ class SponsorService {
           'id': id,
           'name': e['name'] ?? '',
           'link': e['link'],
+          'category': e['category'],
           'file': fileName,
         });
       }

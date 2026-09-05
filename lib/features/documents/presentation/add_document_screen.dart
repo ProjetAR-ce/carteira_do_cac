@@ -9,12 +9,18 @@ import '../../../core/notifications/notification_service.dart';
 import '../../../core/utils/file_storage.dart';
 import '../../../shared/models/document_model.dart';
 import 'providers/document_provider.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 /// Tela de cadastro/edição de documento.
 ///
 /// Se [weaponId] for informado, o documento fica vinculado a uma arma
-/// (ex: CRAF, Guia de Tráfego). Se for nulo, é um documento pessoal do
-/// usuário, não preso a nenhuma arma específica (ex: CR).
+/// (ex: CRAF, Guias). Se for nulo, é um documento pessoal do usuário, não
+/// preso a nenhuma arma específica (ex: CR).
+///
+/// O formulário é curto de propósito: anexo + vencimento. O resto dos dados
+/// (número, órgão, datas impressas...) já está dentro do próprio documento
+/// anexado; o vencimento é o único que o app precisa digitado, porque é dele
+/// que saem os avisos antes de vencer.
 ///
 /// Se [document] for informado, a tela abre em modo de edição.
 class AddDocumentScreen extends ConsumerStatefulWidget {
@@ -38,22 +44,18 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
   final _titleCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   DocumentType _selectedType = DocumentType.cr;
-  DateTime? _issueDate;
   DateTime? _expiryDate;
   String? _photoPath;
   bool _loading = false;
   bool _submitted = false;
 
+  /// Preservada de documentos antigos que já tinham a data preenchida — o
+  /// formulário não pergunta mais a emissão, só o vencimento.
+  DateTime? _issueDate;
+
   bool get _isEdit => widget.document != null;
   bool get _isGeneral => widget.weaponId == null;
-
-  /// CR, CRAF e Guia de Tráfego precisam de vencimento pra o app calcular
-  /// os alertas — os demais tipos (nota fiscal, SIGMA, clube, outro)
-  /// continuam opcionais.
-  bool get _expiryRequired =>
-      _selectedType == DocumentType.cr ||
-      _selectedType == DocumentType.craf ||
-      _selectedType == DocumentType.guiaTrafego;
+  bool get _expiryRequired => _selectedType.requiresExpiry;
 
   List<DocumentType> get _availableTypes {
     final base = DocumentType.forContext(isGeneral: _isGeneral);
@@ -83,7 +85,6 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
       _notesCtrl.text = doc.notes ?? '';
     } else {
       _selectedType = _isGeneral ? DocumentType.cr : DocumentType.craf;
-      _titleCtrl.text = _selectedType.label;
     }
   }
 
@@ -97,11 +98,23 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
     if (oldPath != null) await FileStorage.deleteFile(oldPath);
   }
 
-  Future<void> _pickDate({required bool isExpiry}) async {
-    final now = DateTime.now();
+  Future<void> _pickPdf() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+    );
+    final path = result?.files.single.path;
+    if (path == null) return;
+    final persistedPath = await FileStorage.persistFile(path);
+    final oldPath = _photoPath;
+    setState(() => _photoPath = persistedPath);
+    if (oldPath != null) await FileStorage.deleteFile(oldPath);
+  }
+
+  Future<void> _pickExpiryDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: isExpiry ? now.add(const Duration(days: 365)) : now,
+      initialDate: _expiryDate ?? DateTime.now().add(const Duration(days: 365)),
       firstDate: DateTime(2000),
       lastDate: DateTime(2040),
       builder: (ctx, child) => Theme(
@@ -116,9 +129,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
         child: child!,
       ),
     );
-    if (picked != null) {
-      setState(() => isExpiry ? _expiryDate = picked : _issueDate = picked);
-    }
+    if (picked != null) setState(() => _expiryDate = picked);
   }
 
   Future<void> _save() async {
@@ -131,7 +142,9 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
       id: widget.document?.id,
       weaponId: widget.weaponId,
       type: _selectedType.code,
-      title: _titleCtrl.text.trim(),
+      // Só "Outros" tem nome digitado; nos demais o rótulo do tipo já é o
+      // título mostrado nos cards e no compartilhamento.
+      title: _selectedType.needsTitle ? _titleCtrl.text.trim() : _selectedType.label,
       issueDate: _issueDate,
       expiryDate: _expiryDate,
       photoPath: _photoPath,
@@ -182,7 +195,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: responsivePadding(context, horizontal: 16, top: 16, bottom: 16),
           children: [
             Container(
               padding: const EdgeInsets.all(12),
@@ -214,30 +227,24 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
             const Text('Tipo de documento', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             const SizedBox(height: 8),
             _buildTypeGrid(),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _titleCtrl,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Nome do documento'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Campo obrigatório' : null,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _buildDateField('Data de emissão', _issueDate, fmt, false)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildDateField(
-                    _expiryRequired ? 'Data de validade *' : 'Data de validade',
-                    _expiryDate,
-                    fmt,
-                    true,
-                    isError: _submitted && _expiryRequired && _expiryDate == null,
-                  ),
+            if (_selectedType.needsTitle) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _titleCtrl,
+                style: const TextStyle(color: AppColors.textPrimary),
+                decoration: const InputDecoration(
+                  labelText: 'Nome do documento',
+                  hintText: 'Ex: Carteirinha do Clube, Filiação, Comprovante...',
                 ),
-              ],
-            ),
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Campo obrigatório' : null,
+              ),
+            ],
+            const SizedBox(height: 16),
+            const Text('Documento (foto ou PDF)', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            const SizedBox(height: 8),
+            _buildPhotoSection(),
+            const SizedBox(height: 16),
+            _buildExpiryField(fmt),
             if (_submitted && _expiryRequired && _expiryDate == null)
               Padding(
                 padding: const EdgeInsets.only(top: 6, left: 4),
@@ -247,8 +254,6 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
                 ),
               ),
             const SizedBox(height: 16),
-            _buildPhotoSection(),
-            const SizedBox(height: 12),
             TextFormField(
               controller: _notesCtrl,
               maxLines: 3,
@@ -281,10 +286,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
       children: types.map((type) {
         final selected = _selectedType == type;
         return GestureDetector(
-          onTap: () => setState(() {
-            _selectedType = type;
-            _titleCtrl.text = type.label;
-          }),
+          onTap: () => setState(() => _selectedType = type),
           child: Container(
             decoration: BoxDecoration(
               color: selected ? AppColors.accent : AppColors.surfaceCard,
@@ -297,7 +299,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
                 Icon(type.icon, size: 16, color: selected ? AppColors.textOnAccent : AppColors.textSecondary),
                 const SizedBox(height: 2),
                 Text(
-                  type.code == 'GUIA_TRAFEGO' ? 'Guia' : type.code == 'NOTA_FISCAL' ? 'Nota F.' : type.code == 'CERT_CLUBE' ? 'Clube' : type.code,
+                  type.shortLabel,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
@@ -312,46 +314,53 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
     );
   }
 
-  Widget _buildDateField(String label, DateTime? date, DateFormat fmt, bool isExpiry, {bool isError = false}) {
+  /// Único campo digitado do formulário: é dele que saem os alertas de
+  /// vencimento, então ocupa a linha inteira para não passar despercebido.
+  Widget _buildExpiryField(DateFormat fmt) {
+    final isError = _submitted && _expiryRequired && _expiryDate == null;
     return GestureDetector(
-      onTap: () => _pickDate(isExpiry: isExpiry),
+      onTap: _pickExpiryDate,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: AppColors.surfaceVariant,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isError ? AppColors.statusUrgent : AppColors.border),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Text(label, style: TextStyle(color: isError ? AppColors.statusUrgent : AppColors.textDisabled, fontSize: 11)),
-            const SizedBox(height: 4),
-            Text(
-              date != null ? fmt.format(date) : 'Selecionar',
-              style: TextStyle(
-                color: date != null ? AppColors.textPrimary : AppColors.textDisabled,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+            Icon(Icons.event_rounded, size: 20, color: isError ? AppColors.statusUrgent : AppColors.accent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _expiryRequired ? 'Data de vencimento *' : 'Data de vencimento (opcional)',
+                    style: TextStyle(color: isError ? AppColors.statusUrgent : AppColors.textDisabled, fontSize: 11),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _expiryDate != null ? fmt.format(_expiryDate!) : 'Selecionar',
+                    style: TextStyle(
+                      color: _expiryDate != null ? AppColors.textPrimary : AppColors.textDisabled,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
+            if (_expiryDate != null)
+              IconButton(
+                tooltip: 'Limpar data',
+                icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textDisabled),
+                onPressed: () => setState(() => _expiryDate = null),
+              ),
           ],
         ),
       ),
     );
-  }
-
-  Future<void> _pickPdf() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-    );
-    final path = result?.files.single.path;
-    if (path == null) return;
-    final persistedPath = await FileStorage.persistFile(path);
-    final oldPath = _photoPath;
-    setState(() => _photoPath = persistedPath);
-    if (oldPath != null) await FileStorage.deleteFile(oldPath);
   }
 
   Widget _buildPhotoSection() {
@@ -393,21 +402,31 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
         ),
         clipBehavior: Clip.hardEdge,
         child: _photoPath == null
-            ? Row(
+            ? const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.add_photo_alternate_rounded, color: AppColors.textDisabled, size: 22),
-                  const SizedBox(width: 8),
-                  const Text('Foto ou PDF do documento (opcional)', style: TextStyle(color: AppColors.textDisabled, fontSize: 13)),
+                  Icon(Icons.add_photo_alternate_rounded, color: AppColors.textDisabled, size: 22),
+                  SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Tirar foto ou anexar o PDF',
+                      style: TextStyle(color: AppColors.textDisabled, fontSize: 13),
+                    ),
+                  ),
                 ],
               )
             : isPdf
-                ? Row(
+                ? const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.picture_as_pdf_rounded, color: AppColors.accent, size: 28),
-                      const SizedBox(width: 10),
-                      const Text('Documento em PDF anexado', style: TextStyle(color: AppColors.textPrimary, fontSize: 13)),
+                      Icon(Icons.picture_as_pdf_rounded, color: AppColors.accent, size: 28),
+                      SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          'Documento em PDF anexado',
+                          style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                        ),
+                      ),
                     ],
                   )
                 : Image.file(File(_photoPath!), fit: BoxFit.cover),

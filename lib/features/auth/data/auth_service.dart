@@ -14,6 +14,7 @@ class AuthService {
   static const _biometricEnabledKey = 'cac_biometric_enabled';
   static const _authSetupKey = 'cac_auth_setup';
   static const _authPromptSeenKey = 'cac_auth_prompt_seen';
+  static const _pinBackfillSeenKey = 'cac_pin_backfill_seen';
 
   Future<bool> isAuthSetup() async {
     final v = await _storage.read(key: _authSetupKey);
@@ -33,6 +34,19 @@ class AuthService {
 
   Future<void> markAuthPromptSeen() async {
     await _storage.write(key: _authPromptSeenKey, value: 'true');
+  }
+
+  /// Usuários que ativaram o bloqueio do celular antes desta versão nunca
+  /// tiveram um PIN de backup cadastrado — se a digital/Face ID falhar (ou
+  /// mudar no aparelho), ficam sem como entrar no app. Esse flag controla
+  /// se já oferecemos, uma vez, a chance de cadastrar o PIN retroativamente.
+  Future<bool> hasSeenPinBackfillPrompt() async {
+    final v = await _storage.read(key: _pinBackfillSeenKey);
+    return v == 'true';
+  }
+
+  Future<void> markPinBackfillPromptSeen() async {
+    await _storage.write(key: _pinBackfillSeenKey, value: 'true');
   }
 
   /// Ativa a proteção do app usando diretamente a biometria/PIN/padrão já

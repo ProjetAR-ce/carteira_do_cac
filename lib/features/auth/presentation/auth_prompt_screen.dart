@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/auth_service.dart';
 import 'pin_screen.dart';
+import 'pin_setup_helper.dart';
 
 /// Tela exibida uma única vez, na primeira abertura do app, perguntando
 /// se a pessoa quer proteger o app usando a biometria/PIN/padrão que já
@@ -21,13 +22,21 @@ class _AuthPromptScreenState extends State<AuthPromptScreen> {
     final ok = await AuthService.instance.authenticateBiometric();
     if (!mounted) return;
     setState(() => _loading = false);
-    if (ok) {
-      await AuthService.instance.enableDeviceLock();
-      await AuthService.instance.markAuthPromptSeen();
-      if (mounted) Navigator.of(context).pop();
-    } else {
+    if (!ok) {
       _showNoDeviceLockDialog();
+      return;
     }
+    // A biometria/tela do celular pode falhar ou mudar depois — sem um PIN
+    // de backup do próprio app, a pessoa fica sem nenhum jeito de entrar.
+    // Por isso o PIN é obrigatório aqui, não opcional.
+    if (!await AuthService.instance.hasPinConfigured()) {
+      if (!mounted) return;
+      final pinCreated = await ensureFallbackPin(context);
+      if (!pinCreated || !mounted) return;
+    }
+    await AuthService.instance.enableDeviceLock();
+    await AuthService.instance.markAuthPromptSeen();
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _skip() async {

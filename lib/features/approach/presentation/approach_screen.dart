@@ -9,6 +9,7 @@ import '../../../core/utils/file_storage.dart';
 import '../../../shared/models/document_model.dart';
 import '../../documents/presentation/providers/document_provider.dart';
 import '../../weapons/presentation/providers/weapon_provider.dart';
+import '../../documents/data/document_share.dart';
 
 /// Modo abordagem: os documentos essenciais em tela cheia, na ordem que a
 /// fiscalização costuma pedir (CR primeiro, depois os documentos de cada
@@ -182,7 +183,15 @@ class _ApproachScreenState extends ConsumerState<ApproachScreen> {
               '${_page + 1}/${docs.length}',
               style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: () => DocumentShare.share(context, doc, weaponName: owner),
+              child: const Padding(
+                padding: EdgeInsets.all(4),
+                child: Icon(Icons.share_rounded, color: AppColors.accent, size: 20),
+              ),
+            ),
+            const SizedBox(width: 2),
             GestureDetector(
               onTap: () => Navigator.of(context).pop(),
               child: const Padding(

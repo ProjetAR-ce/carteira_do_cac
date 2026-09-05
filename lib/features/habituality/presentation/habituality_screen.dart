@@ -3,14 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/models/ammo_entry.dart';
 import '../../../shared/models/habituality_entry.dart';
-import '../../ammo/presentation/providers/ammo_provider.dart';
+import '../../weapons/presentation/providers/weapon_provider.dart';
 import '../data/habituality_pdf.dart';
 import 'providers/habituality_provider.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
-/// Registro de habitualidade: treinos e competições por ano, com relatório
-/// em PDF para a renovação do CR.
+/// Lembrete de frequências: registro pessoal e simples de idas ao clube
+/// (data, hora, clube, arma usada), com exportação em PDF.
+///
+/// De propósito NÃO tenta ser o comprovante oficial de habitualidade — esse
+/// é sempre o livro/ata do próprio clube. Isso evita confundir o atirador
+/// sobre o que vale legalmente (feedback direto de atiradores testando o
+/// app).
 class HabitualityScreen extends ConsumerStatefulWidget {
   const HabitualityScreen({super.key});
 
@@ -35,7 +40,7 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
       final file = await HabitualityPdf.generate(year: _year, entries: entries);
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: 'Relatório de habitualidade $_year — Carteira do CAC',
+        text: 'Lembrete de frequências $_year — Carteira do CAC',
       );
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -51,13 +56,13 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Habitualidade'),
+        title: const Text('Lembrete de Frequências'),
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         actions: [
           IconButton(
-            tooltip: 'Relatório PDF',
+            tooltip: 'Exportar PDF',
             icon: _exporting
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))
                 : const Icon(Icons.picture_as_pdf_outlined),
@@ -65,18 +70,20 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildYearChips(yearsAsync.valueOrNull ?? [_year]),
-          _buildStats(entries),
-          Expanded(
-            child: entriesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
-              error: (e, _) => Center(child: Text('Erro: $e', style: const TextStyle(color: AppColors.statusUrgent))),
-              data: (list) => list.isEmpty ? _buildEmpty() : _buildList(list),
+      body: ResponsiveBody(
+        child: Column(
+          children: [
+            _buildYearChips(yearsAsync.valueOrNull ?? [_year]),
+            _buildStats(entries),
+            Expanded(
+              child: entriesAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
+                error: (e, _) => Center(child: Text('Erro: $e', style: const TextStyle(color: AppColors.statusUrgent))),
+                data: (list) => list.isEmpty ? _buildEmpty() : _buildList(list),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddSheet(context),
@@ -116,18 +123,16 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
     );
   }
 
+  /// Só o total de idas ao clube. O somatório de disparos saiu de
+  /// propósito: somar tiros de calibres diferentes num número só não
+  /// significa nada e ainda dava a entender que o app controla a munição
+  /// gasta (feedback de atiradores testando o app).
   Widget _buildStats(List<HabitualityEntry> entries) {
-    final shots = entries.fold<int>(0, (sum, e) => sum + e.shots);
-    final competitions = entries.where((e) => e.activityType == ActivityType.competicao).length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Row(
         children: [
-          _statCard('${entries.length}', 'Registros'),
-          const SizedBox(width: 10),
-          _statCard('$competitions', 'Competições'),
-          const SizedBox(width: 10),
-          _statCard('$shots', 'Disparos'),
+          _statCard('${entries.length}', entries.length == 1 ? 'Registro' : 'Registros'),
         ],
       ),
     );
@@ -159,13 +164,13 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: const [
-            Icon(Icons.gps_fixed_rounded, size: 52, color: AppColors.textDisabled),
+            Icon(Icons.event_note_rounded, size: 52, color: AppColors.textDisabled),
             SizedBox(height: 12),
             Text('Nenhum registro neste ano',
                 style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 15)),
             SizedBox(height: 4),
             Text(
-              'Registre cada treino ou competição.\nNa renovação, gere o relatório em PDF pelo botão acima.',
+              'Anote cada ida ao clube: data, hora, clube e arma usada.\nO comprovante oficial de habitualidade continua sendo o do seu clube — isso aqui é só o seu controle pessoal.',
               style: TextStyle(color: AppColors.textDisabled, fontSize: 13),
               textAlign: TextAlign.center,
             ),
@@ -176,7 +181,8 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
   }
 
   Widget _buildList(List<HabitualityEntry> entries) {
-    final fmt = DateFormat('dd/MM/yyyy');
+    final dateFmt = DateFormat('dd/MM/yyyy');
+    final timeFmt = DateFormat('HH:mm');
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
       itemCount: entries.length,
@@ -203,18 +209,19 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
                       color: AppColors.accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(e.activityType.icon, color: AppColors.accent, size: 20),
+                    child: const Icon(Icons.event_note_rounded, color: AppColors.accent, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${e.activityType.label} — ${e.club}',
+                        Text(e.club,
                             style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600, fontSize: 13.5)),
                         const SizedBox(height: 2),
                         Text(
-                          '${fmt.format(e.date)}${e.caliber != null ? ' · ${e.caliber}' : ''}${e.shots > 0 ? ' · ${e.shots} disparos' : ''}',
+                          '${dateFmt.format(e.date)} · ${timeFmt.format(e.date)}'
+                          '${e.caliber != null && e.caliber!.isNotEmpty ? ' · ${e.caliber}' : ''}',
                           style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         ),
                       ],
@@ -241,7 +248,7 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surfaceCard,
         title: const Text('Excluir registro?', style: TextStyle(color: AppColors.textPrimary)),
-        content: const Text('Este registro de habitualidade será removido.',
+        content: const Text('Este registro será removido.',
             style: TextStyle(color: AppColors.textSecondary)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
@@ -260,6 +267,7 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
 
   void _showAddSheet(BuildContext context) {
     final entries = ref.read(habitualityProvider(_year)).valueOrNull ?? [];
+    final weapons = ref.read(weaponsProvider).valueOrNull ?? [];
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -267,19 +275,9 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => _AddHabitualitySheet(
         lastClub: entries.isNotEmpty ? entries.first.club : '',
-        lastCaliber: entries.isNotEmpty ? (entries.first.caliber ?? '') : '',
-        onSave: (entry, discountAmmo) async {
+        weaponSuggestions: weapons.map((w) => '${w.brand} (${w.caliber})').toList(),
+        onSave: (entry) async {
           await ref.read(habitualityProvider(entry.date.year).notifier).add(entry);
-          if (discountAmmo && entry.caliber != null && entry.shots > 0) {
-            await ref.read(ammoEntriesProvider.notifier).add(AmmoEntry(
-                  date: entry.date,
-                  caliber: entry.caliber!,
-                  quantity: entry.shots,
-                  entryType: AmmoEntryType.consumo.code,
-                  notes: '${entry.activityType.label} — ${entry.club}',
-                  createdAt: DateTime.now(),
-                ));
-          }
           if (entry.date.year != _year && mounted) {
             setState(() => _year = entry.date.year);
           }
@@ -291,10 +289,14 @@ class _HabitualityScreenState extends ConsumerState<HabitualityScreen> {
 
 class _AddHabitualitySheet extends StatefulWidget {
   final String lastClub;
-  final String lastCaliber;
-  final Future<void> Function(HabitualityEntry entry, bool discountAmmo) onSave;
+  final List<String> weaponSuggestions;
+  final Future<void> Function(HabitualityEntry entry) onSave;
 
-  const _AddHabitualitySheet({required this.lastClub, required this.lastCaliber, required this.onSave});
+  const _AddHabitualitySheet({
+    required this.lastClub,
+    required this.weaponSuggestions,
+    required this.onSave,
+  });
 
   @override
   State<_AddHabitualitySheet> createState() => _AddHabitualitySheetState();
@@ -303,18 +305,15 @@ class _AddHabitualitySheet extends StatefulWidget {
 class _AddHabitualitySheetState extends State<_AddHabitualitySheet> {
   final _formKey = GlobalKey<FormState>();
   late final _clubCtrl = TextEditingController(text: widget.lastClub);
-  late final _caliberCtrl = TextEditingController(text: widget.lastCaliber);
-  final _shotsCtrl = TextEditingController();
+  final _weaponCtrl = TextEditingController();
   DateTime _date = DateTime.now();
-  ActivityType _activity = ActivityType.treino;
-  bool _discountAmmo = true;
+  TimeOfDay _time = TimeOfDay.now();
   bool _saving = false;
 
   @override
   void dispose() {
     _clubCtrl.dispose();
-    _caliberCtrl.dispose();
-    _shotsCtrl.dispose();
+    _weaponCtrl.dispose();
     super.dispose();
   }
 
@@ -339,24 +338,48 @@ class _AddHabitualitySheetState extends State<_AddHabitualitySheet> {
     if (picked != null) setState(() => _date = picked);
   }
 
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _time,
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: const ColorScheme.dark(
+            primary: AppColors.accent,
+            onPrimary: AppColors.textOnAccent,
+            surface: AppColors.surfaceCard,
+            onSurface: AppColors.textPrimary,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) setState(() => _time = picked);
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final entry = HabitualityEntry(
-      date: _date,
-      activity: _activity.code,
+      date: DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute),
+      // Campo mantido no modelo por compatibilidade — não é mais escolhido
+      // pelo usuário nesta tela (era o que vinculava o registro à ideia de
+      // habitualidade oficial, causando confusão).
+      activity: ActivityType.treino.code,
       club: _clubCtrl.text.trim(),
-      caliber: _caliberCtrl.text.trim().isEmpty ? null : _caliberCtrl.text.trim(),
-      shots: int.tryParse(_shotsCtrl.text.trim()) ?? 0,
+      caliber: _weaponCtrl.text.trim().isEmpty ? null : _weaponCtrl.text.trim(),
+      // Campo mantido no modelo/banco por compatibilidade com registros
+      // antigos — o app não pergunta mais quantos disparos foram dados.
+      shots: 0,
       createdAt: DateTime.now(),
     );
-    await widget.onSave(entry, _discountAmmo);
+    await widget.onSave(entry);
     if (mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('dd/MM/yyyy');
+    final dateFmt = DateFormat('dd/MM/yyyy');
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
@@ -370,88 +393,94 @@ class _AddHabitualitySheetState extends State<_AddHabitualitySheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Registrar habitualidade',
+            const Text('Registrar frequência',
                 style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text(
+              'Ex: 07/08/2026 - 17:30 - Clube XYZ - Pistola 380',
+              style: TextStyle(color: AppColors.textDisabled, fontSize: 12),
+            ),
             const SizedBox(height: 16),
             Row(
-              children: ActivityType.values.map((t) {
-                final selected = _activity == t;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    avatar: Icon(t.icon, size: 16, color: selected ? AppColors.textOnAccent : AppColors.textSecondary),
-                    label: Text(t.label),
-                    selected: selected,
-                    onSelected: (_) => setState(() => _activity = t),
-                    selectedColor: AppColors.accent,
-                    backgroundColor: AppColors.surfaceVariant,
-                    labelStyle: TextStyle(
-                      color: selected ? AppColors.textOnAccent : AppColors.textSecondary,
-                      fontWeight: FontWeight.w600,
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: _pickDate,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.textSecondary),
+                          const SizedBox(width: 8),
+                          Text(dateFmt.format(_date), style: const TextStyle(color: AppColors.textPrimary, fontSize: 14)),
+                        ],
+                      ),
                     ),
-                    side: BorderSide(color: selected ? AppColors.accent : AppColors.border),
                   ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: _pickDate,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.textSecondary),
-                    const SizedBox(width: 8),
-                    Text(fmt.format(_date), style: const TextStyle(color: AppColors.textPrimary, fontSize: 14)),
-                  ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: _pickTime,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.access_time_rounded, size: 16, color: AppColors.textSecondary),
+                          const SizedBox(width: 8),
+                          Text(_time.format(context), style: const TextStyle(color: AppColors.textPrimary, fontSize: 14)),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _clubCtrl,
               style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Clube / local'),
+              decoration: const InputDecoration(labelText: 'Clube'),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Campo obrigatório' : null,
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _caliberCtrl,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(labelText: 'Calibre (opcional)'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _shotsCtrl,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(labelText: 'Disparos'),
-                  ),
-                ),
-              ],
+            TextFormField(
+              controller: _weaponCtrl,
+              style: const TextStyle(color: AppColors.textPrimary),
+              decoration: const InputDecoration(labelText: 'Arma usada (opcional)', hintText: 'Ex: Pistola 380'),
             ),
-            const SizedBox(height: 8),
-            CheckboxListTile(
-              value: _discountAmmo,
-              onChanged: (v) => setState(() => _discountAmmo = v ?? false),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              activeColor: AppColors.accent,
-              title: const Text('Descontar do estoque de munição',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-            ),
-            const SizedBox(height: 8),
+            if (widget.weaponSuggestions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: widget.weaponSuggestions.map((label) {
+                  return GestureDetector(
+                    onTap: () => setState(() => _weaponCtrl.text = label),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+            const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(

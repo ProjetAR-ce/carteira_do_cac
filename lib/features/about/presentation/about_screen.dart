@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../support/presentation/support_screen.dart';
 import 'privacy_policy_screen.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
@@ -45,6 +46,7 @@ class _AboutScreenState extends State<AboutScreen> {
         elevation: 0,
       ),
       body: ListView(
+        padding: responsivePadding(context),
         children: [
           const SizedBox(height: 28),
           Center(

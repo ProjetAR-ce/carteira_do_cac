@@ -59,3 +59,8 @@ lib/core/constants/secrets.dart
 # Favicons de web gerados externamente (não usados pelo app nativo;
 # a arte-fonte dos ícones é logo_carteiradocac.png / assets/icons)
 favicon_carteiradocac.zip
+
+# Pasta de trabalho com as artes-fonte e documentos da empresa (certidoes,
+# CRF etc). Nada aqui entra no bundle do app; alguns arquivos sao previews
+# de banco de imagens pago e documentos que nao devem ir para um repo publico.
+imagens/

@@ -4,16 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/notifications/notification_service.dart';
-import '../../../core/utils/file_storage.dart';
 import '../../../shared/models/weapon.dart';
 import '../../../shared/models/document_model.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/document_viewer_screen.dart';
 import '../../../shared/widgets/weapon_type_art.dart';
+import '../../documents/data/document_share.dart';
 import '../../documents/presentation/providers/document_provider.dart';
 import '../../documents/presentation/add_document_screen.dart';
 import 'add_weapon_screen.dart';
 import 'providers/weapon_provider.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 class WeaponDetailScreen extends ConsumerWidget {
   final Weapon weapon;
@@ -57,7 +58,7 @@ class WeaponDetailScreen extends ConsumerWidget {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: responsivePadding(context, horizontal: 16, top: 16, bottom: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -66,9 +67,11 @@ class WeaponDetailScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Documentos',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                      const Flexible(
+                        child: Text(
+                          'Documentos',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                        ),
                       ),
                       TextButton.icon(
                         onPressed: () => _addDocument(context, ref),
@@ -213,6 +216,14 @@ class WeaponDetailScreen extends ConsumerWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (doc.photoPath != null)
+                        IconButton(
+                          tooltip: 'Enviar / compartilhar',
+                          icon: const Icon(Icons.share_rounded, size: 18, color: AppColors.accent),
+                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(6),
+                          onPressed: () => DocumentShare.share(context, doc, weaponName: weapon.name),
+                        ),
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.textDisabled),
                         constraints: const BoxConstraints(),
@@ -225,13 +236,7 @@ class WeaponDetailScreen extends ConsumerWidget {
                         padding: const EdgeInsets.all(6),
                         onPressed: () => _confirmDeleteDoc(context, ref, doc),
                       ),
-                      if (doc.photoPath != null)
-                        Icon(
-                          FileStorage.isPdf(doc.photoPath) ? Icons.picture_as_pdf_rounded : Icons.image_rounded,
-                          size: 16,
-                          color: AppColors.textDisabled,
-                        )
-                      else
+                      if (doc.photoPath == null)
                         const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textDisabled),
                     ],
                   ),

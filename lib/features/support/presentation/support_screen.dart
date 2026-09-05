@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/abacatepay_service.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 /// Tela "Apoie o app": doação por PIX via AbacatePay. A pessoa escolhe o
 /// valor, o app gera o QR Code + copia-e-cola e acompanha até o pagamento.
@@ -131,7 +132,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
   Widget _buildPickAmount() {
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: responsivePadding(context, horizontal: 20, top: 20, bottom: 20),
       children: [
         Container(
           width: 72,
@@ -217,7 +218,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
   Widget _buildShowPix() {
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: responsivePadding(context, horizontal: 20, top: 20, bottom: 20),
       children: [
         const Text(
           'Escaneie o QR Code ou use o copia-e-cola',
@@ -257,8 +258,10 @@ class _SupportScreenState extends State<SupportScreen> {
               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
             ),
             SizedBox(width: 10),
-            Text('Aguardando pagamento...',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            Flexible(
+              child: Text('Aguardando pagamento...',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            ),
           ],
         ),
         const SizedBox(height: 8),

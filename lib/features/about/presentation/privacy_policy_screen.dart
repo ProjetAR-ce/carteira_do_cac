@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 /// Política de privacidade embutida no app — precisa funcionar offline,
 /// como todo o resto. A versão pública (mesma redação) fica em
@@ -93,7 +94,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         elevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: responsivePadding(context, horizontal: 20, top: 20, bottom: 20),
         children: [
           const Text(
             'Última atualização: 19 de julho de 2026',

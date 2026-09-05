@@ -8,11 +8,13 @@ import '../../about/presentation/about_screen.dart';
 import '../../ammo/presentation/providers/ammo_provider.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/presentation/pin_screen.dart';
+import '../../auth/presentation/pin_setup_helper.dart';
 import '../../backup/data/backup_service.dart';
 import '../../documents/presentation/providers/document_provider.dart';
 import '../../habituality/presentation/providers/habituality_provider.dart';
 import '../../renewal/presentation/providers/renewal_provider.dart';
 import '../../weapons/presentation/providers/weapon_provider.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -55,13 +57,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _useDeviceLock() async {
     final ok = await AuthService.instance.authenticateBiometric();
     if (!mounted) return;
-    if (ok) {
-      await AuthService.instance.enableDeviceLock();
-      _loadSettings();
-      _showSnack('Bloqueio do celular ativado!');
-    } else {
+    if (!ok) {
       _showSnack('Não foi possível confirmar o bloqueio do celular.');
+      return;
     }
+    // Mesma exigência da tela de primeira abertura: sem PIN de backup, uma
+    // falha de biometria depois deixa a pessoa sem como entrar no app.
+    if (!await AuthService.instance.hasPinConfigured()) {
+      if (!mounted) return;
+      final pinCreated = await ensureFallbackPin(context);
+      if (!pinCreated || !mounted) return;
+    }
+    await AuthService.instance.enableDeviceLock();
+    _loadSettings();
+    _showSnack('Bloqueio do celular ativado!');
   }
 
   Future<void> _disableAuth() async {
@@ -236,6 +245,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
           : ListView(
+              padding: responsivePadding(context),
               children: [
                 _sectionHeader('Segurança'),
                 if (!_authSetup)

@@ -7,6 +7,7 @@ import '../../../core/utils/file_storage.dart';
 import '../../../shared/models/weapon.dart';
 import '../../../shared/widgets/weapon_type_art.dart';
 import 'providers/weapon_provider.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 class AddWeaponScreen extends ConsumerStatefulWidget {
   final Weapon? weapon;
@@ -18,11 +19,9 @@ class AddWeaponScreen extends ConsumerStatefulWidget {
 
 class _AddWeaponScreenState extends ConsumerState<AddWeaponScreen> {
   final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameCtrl;
   late TextEditingController _brandCtrl;
   late TextEditingController _caliberCtrl;
   late TextEditingController _serialCtrl;
-  late TextEditingController _sigmaCtrl;
   late TextEditingController _notesCtrl;
   WeaponType _selectedType = WeaponType.pistola;
   String? _photoPath;
@@ -32,11 +31,9 @@ class _AddWeaponScreenState extends ConsumerState<AddWeaponScreen> {
   void initState() {
     super.initState();
     final w = widget.weapon;
-    _nameCtrl = TextEditingController(text: w?.name ?? '');
     _brandCtrl = TextEditingController(text: w?.brand ?? '');
     _caliberCtrl = TextEditingController(text: w?.caliber ?? '');
     _serialCtrl = TextEditingController(text: w?.serialNumber ?? '');
-    _sigmaCtrl = TextEditingController(text: w?.sigmaNumber ?? '');
     _notesCtrl = TextEditingController(text: w?.notes ?? '');
     _photoPath = w?.photoPath;
     if (w != null) {
@@ -46,11 +43,9 @@ class _AddWeaponScreenState extends ConsumerState<AddWeaponScreen> {
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
     _brandCtrl.dispose();
     _caliberCtrl.dispose();
     _serialCtrl.dispose();
-    _sigmaCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
   }
@@ -71,11 +66,17 @@ class _AddWeaponScreenState extends ConsumerState<AddWeaponScreen> {
 
     final weapon = Weapon(
       id: widget.weapon?.id,
-      name: _nameCtrl.text.trim(),
+      // Sem campo de nome próprio no formulário — o título exibido no app
+      // usa o Fabricante/Marca/Modelo, que já identifica a arma.
+      name: _brandCtrl.text.trim(),
       brand: _brandCtrl.text.trim(),
       caliber: _caliberCtrl.text.trim(),
       serialNumber: _serialCtrl.text.trim(),
-      sigmaNumber: _sigmaCtrl.text.trim().isEmpty ? null : _sigmaCtrl.text.trim(),
+      // Sem campo no formulário — o SIGMA já vem anotado no CRAF e é
+      // redundante aqui (feedback direto de atiradores testando o app).
+      // Preserva o valor se já existia (arma cadastrada numa versão
+      // antiga), só não pede/mostra mais pra cadastros novos.
+      sigmaNumber: widget.weapon?.sigmaNumber,
       type: _selectedType.name,
       photoPath: _photoPath,
       notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
@@ -106,21 +107,17 @@ class _AddWeaponScreenState extends ConsumerState<AddWeaponScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: responsivePadding(context, horizontal: 16, top: 16, bottom: 16),
           children: [
             _buildPhotoSection(),
             const SizedBox(height: 24),
             _buildTypeSelector(),
             const SizedBox(height: 16),
-            _buildField(_nameCtrl, 'Nome da arma', 'Ex: Taurus G3'),
+            _buildField(_brandCtrl, 'Fabricante / Marca / Modelo', 'Ex: Taurus - PT 838'),
             const SizedBox(height: 12),
-            _buildField(_brandCtrl, 'Fabricante / Marca', 'Ex: Taurus'),
+            _buildField(_caliberCtrl, 'Calibre', 'Ex: 380 ACP'),
             const SizedBox(height: 12),
-            _buildField(_caliberCtrl, 'Calibre', 'Ex: 9mm'),
-            const SizedBox(height: 12),
-            _buildField(_serialCtrl, 'Número de série', 'Ex: TGC12345'),
-            const SizedBox(height: 12),
-            _buildField(_sigmaCtrl, 'Número SIGMA (opcional)', 'Ex: 123456789', required: false),
+            _buildField(_serialCtrl, 'Número de série (opcional)', 'Ex: TGC12345', required: false),
             const SizedBox(height: 12),
             _buildField(_notesCtrl, 'Observações (opcional)', '', required: false, maxLines: 3),
             const SizedBox(height: 32),

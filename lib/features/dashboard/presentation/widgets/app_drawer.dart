@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../ammo/presentation/ammo_screen.dart';
 import '../../../approach/presentation/approach_screen.dart';
 import '../../../habituality/presentation/habituality_screen.dart';
-import '../../../renewal/presentation/renewal_screen.dart';
 
 /// Menu lateral recolhível com as funcionalidades secundárias, tiradas da
 /// tela inicial para deixá-la mais enxuta. É um `Drawer` padrão do Material
@@ -55,10 +53,12 @@ class AppDrawer extends StatelessWidget {
             ),
             const Divider(color: AppColors.border, height: 1),
             const SizedBox(height: 8),
-            tile(Icons.badge_rounded, 'Abordagem', const ApproachScreen()),
-            tile(Icons.gps_fixed_rounded, 'Habitualidade', const HabitualityScreen()),
-            tile(Icons.inventory_2_rounded, 'Munição', const AmmoScreen()),
-            tile(Icons.event_repeat_rounded, 'Renovação', const RenewalScreen()),
+            tile(Icons.photo_library_rounded, 'Galeria de Documentos', const ApproachScreen()),
+            tile(Icons.event_note_rounded, 'Lembrete de Frequências', const HabitualityScreen()),
+            // Munição e Renovação continuam fora do menu — ainda não estão
+            // prontas o suficiente pra lançar (feedback de atiradores
+            // testando o app). Código fica intacto pra quando forem
+            // retrabalhadas.
           ],
         ),
       ),

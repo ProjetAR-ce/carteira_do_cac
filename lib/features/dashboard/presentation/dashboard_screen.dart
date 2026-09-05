@@ -11,6 +11,7 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/document_viewer_screen.dart';
 import '../../../shared/widgets/weapon_type_art.dart';
 import '../../weapons/presentation/providers/weapon_provider.dart';
+import '../../documents/data/document_share.dart';
 import '../../documents/presentation/providers/document_provider.dart';
 import '../../weapons/presentation/add_weapon_screen.dart';
 import '../../weapons/presentation/weapon_detail_screen.dart';
@@ -19,6 +20,7 @@ import '../../settings/presentation/settings_screen.dart';
 import '../../sponsors/presentation/sponsor_banner.dart';
 import '../../support/presentation/support_button.dart';
 import 'widgets/app_drawer.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -50,53 +52,48 @@ class DashboardScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(32),
                   child: Text('Erro: $e', style: const TextStyle(color: AppColors.statusUrgent)),
                 ),
-                data: (weapons) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    expiringAsync.when(
-                      loading: () => const SizedBox(),
-                      error: (e, s) => const SizedBox(),
-                      data: (docs) => _buildUrgentAlerts(docs, weapons),
-                    ),
-                    const SponsorBanner(),
-                    const SizedBox(height: 24),
-                    _buildSectionTitle('Minhas Armas'),
-                    const SizedBox(height: 12),
-                    weapons.isEmpty
-                        ? _buildEmptyWeapons(context)
-                        : _buildWeaponGrid(context, ref, weapons),
-                    const SizedBox(height: 24),
-                    _buildGeneralDocsHeader(context, ref),
-                    const SizedBox(height: 12),
-                    generalDocsAsync.when(
-                      loading: () => const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(color: AppColors.accent))),
-                      error: (e, _) => const SizedBox(),
-                      data: (docs) => _buildGeneralDocsList(context, ref, docs),
-                    ),
-                    const SizedBox(height: 100),
-                  ],
+                data: (weapons) => ResponsiveBody(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      expiringAsync.when(
+                        loading: () => const SizedBox(),
+                        error: (e, s) => const SizedBox(),
+                        data: (docs) => _buildUrgentAlerts(docs, weapons),
+                      ),
+                      const SponsorBanner(),
+                      const SizedBox(height: 24),
+                      _buildWeaponsHeader(context),
+                      const SizedBox(height: 12),
+                      weapons.isEmpty
+                          ? _buildEmptyWeapons(context)
+                          : _buildWeaponGrid(context, ref, weapons),
+                      const SizedBox(height: 24),
+                      _buildGeneralDocsHeader(context, ref),
+                      const SizedBox(height: 12),
+                      generalDocsAsync.when(
+                        loading: () => const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(color: AppColors.accent))),
+                        error: (e, _) => const SizedBox(),
+                        data: (docs) => _buildGeneralDocsList(context, ref, docs),
+                      ),
+                      const SizedBox(height: 100),
+                    ],
+                  ),
                 ),
               ),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AddWeaponScreen()),
-        ),
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.textOnAccent,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Adicionar Arma', style: TextStyle(fontWeight: FontWeight.w600)),
-      ),
     );
   }
 
   SliverAppBar _buildAppBar(BuildContext context) {
     return SliverAppBar(
-      floating: true,
-      pinned: false,
+      // pinned: título "Carteira CAC" fica sempre visível ao rolar a tela,
+      // em vez de desaparecer — pedido de usuário para saber sempre em que
+      // tela está.
+      pinned: true,
       backgroundColor: AppColors.primary,
       expandedHeight: 90,
       flexibleSpace: FlexibleSpaceBar(
@@ -193,10 +190,30 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
+  /// Cabeçalho de "Minhas Armas" com botão "Adicionar" ao lado do título,
+  /// no mesmo padrão do cabeçalho de "Documentos Pessoais" — substitui o
+  /// botão flutuante amarelo que ficava fixo embaixo da tela.
+  Widget _buildWeaponsHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Flexible(
+            child: Text(
+              'Minhas Armas',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AddWeaponScreen()),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 18, color: AppColors.accent),
+            label: const Text('Adicionar', style: TextStyle(color: AppColors.accent, fontSize: 13)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -210,8 +227,10 @@ class DashboardScreen extends ConsumerWidget {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: weapons.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        // Colunas pelo espaço disponível: no celular dá as mesmas 2 de
+        // sempre; em tela larga vira 3 ou 4 em vez de esticar os cards.
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 190,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
           childAspectRatio: 0.92,
@@ -240,7 +259,7 @@ class DashboardScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             const Text('Nenhuma arma cadastrada', style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 15)),
             const SizedBox(height: 4),
-            const Text('Toque em "Adicionar Arma" para começar', style: TextStyle(color: AppColors.textDisabled, fontSize: 13), textAlign: TextAlign.center),
+            const Text('Toque em "Adicionar" para começar', style: TextStyle(color: AppColors.textDisabled, fontSize: 13), textAlign: TextAlign.center),
           ],
         ),
       ).animate().fadeIn(duration: 400.ms),
@@ -253,9 +272,11 @@ class DashboardScreen extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'Documentos Pessoais',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          const Flexible(
+            child: Text(
+              'Documentos Pessoais',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            ),
           ),
           TextButton.icon(
             onPressed: () async {
@@ -457,6 +478,14 @@ class _GeneralDocCard extends ConsumerWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (doc.photoPath != null)
+                        IconButton(
+                          tooltip: 'Enviar / compartilhar',
+                          icon: const Icon(Icons.share_rounded, size: 18, color: AppColors.accent),
+                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(6),
+                          onPressed: () => DocumentShare.share(context, doc),
+                        ),
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.textDisabled),
                         constraints: const BoxConstraints(),

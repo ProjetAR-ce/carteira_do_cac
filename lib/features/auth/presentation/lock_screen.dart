@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/auth_service.dart';
 import 'auth_prompt_screen.dart';
 import 'pin_screen.dart';
+import 'pin_setup_helper.dart';
+import '../../../shared/widgets/responsive_body.dart';
 
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key});
@@ -18,6 +21,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
   bool _checkingAuth = true;
   bool _canBiometric = false;
   bool _hasPin = false;
+  String _appVersion = '';
 
   @override
   void initState() {
@@ -26,6 +30,9 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
     _fadeAnim = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
     _controller.forward();
     _checkAuth();
+    PackageInfo.fromPlatform().then((info) {
+      if (mounted) setState(() => _appVersion = info.version);
+    });
   }
 
   Future<void> _checkAuth() async {
@@ -74,7 +81,31 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
 
   Future<void> _authenticate() async {
     final ok = await AuthService.instance.authenticateBiometric();
-    if (ok && mounted) context.go('/dashboard');
+    if (!ok || !mounted) return;
+    await _backfillPinIfNeeded();
+    if (mounted) context.go('/dashboard');
+  }
+
+  /// Quem ativou o bloqueio do celular antes desta versão nunca teve um PIN
+  /// de backup cadastrado — aproveita este login (que acabou de funcionar)
+  /// pra oferecer o cadastro, uma única vez, antes que a biometria falhe um
+  /// dia e a pessoa fique sem como entrar.
+  Future<void> _backfillPinIfNeeded() async {
+    if (_hasPin) return;
+    if (await AuthService.instance.hasSeenPinBackfillPrompt()) return;
+    if (!mounted) return;
+
+    final created = await ensureFallbackPin(
+      context,
+      explanation:
+          'Seu bloqueio hoje usa só biometria/tela do celular, sem um PIN de backup do app. Se a biometria falhar algum dia, você fica sem como entrar. Quer cadastrar um PIN agora?',
+      allowSkip: true,
+    );
+    await AuthService.instance.markPinBackfillPromptSeen();
+    if (created && mounted) {
+      await AuthService.instance.enableDeviceLock();
+      setState(() => _hasPin = true);
+    }
   }
 
   Future<void> _showPinEntry() async {
@@ -100,7 +131,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
           child: FadeTransition(
             opacity: _fadeAnim,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
+              padding: responsivePadding(context, horizontal: 32, maxWidth: 420),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -174,7 +205,10 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
   Widget _buildFooter() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
-      child: Text('Carteira CAC v1.0.0', style: TextStyle(fontSize: 12, color: AppColors.textDisabled)),
+      child: Text(
+        _appVersion.isEmpty ? 'Carteira CAC' : 'Carteira CAC v$_appVersion',
+        style: const TextStyle(fontSize: 12, color: AppColors.textDisabled),
+      ),
     );
   }
 }

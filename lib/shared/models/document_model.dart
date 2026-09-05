@@ -120,11 +120,18 @@ enum ExpiryStatus {
 enum DocumentType {
   cr('CR', 'Certificado de Registro'),
   craf('CRAF', 'Cert. Registro da Arma'),
-  guiaTrafego('GUIA_TRAFEGO', 'Guia de Tráfego'),
+  guiaTrafego('GUIA_TRAFEGO', 'Guias'),
+  // Nota Fiscal e SIGMA saíram das opções de cadastro (feedback: nos
+  // documentos da arma bastam CRAF, Guias e Outros). Continuam no enum só
+  // para que quem já cadastrou um deles siga vendo o documento normalmente.
   notaFiscal('NOTA_FISCAL', 'Nota Fiscal'),
   sigma('SIGMA', 'Registro SIGMA'),
-  certClube('CERT_CLUBE', 'Certificado de Clube'),
-  outro('OUTRO', 'Outro documento');
+  // Nome interno e código de banco mantidos por compatibilidade com
+  // documentos já cadastrados — só o rótulo mudou (feedback: "Certificado
+  // de Clube" era desnecessário como categoria própria; RG/CNH é bem mais
+  // comum, e carteirinha de clube/filiação cabem em "Outro").
+  docPessoal('CERT_CLUBE', 'Documento Pessoal (RG/CNH)'),
+  outro('OUTRO', 'Outros');
 
   final String code;
   final String label;
@@ -132,6 +139,35 @@ enum DocumentType {
 
   static DocumentType fromCode(String code) =>
       DocumentType.values.firstWhere((e) => e.code == code, orElse: () => DocumentType.outro);
+
+  /// Tipos que não são mais oferecidos no cadastro, mantidos apenas para
+  /// exibir documentos antigos sem quebrar nada.
+  bool get isLegacy => this == DocumentType.notaFiscal || this == DocumentType.sigma;
+
+  /// Só "Outros" precisa que a pessoa escreva um nome — nos demais tipos o
+  /// próprio rótulo já identifica o documento, e a arma vinculada aparece
+  /// no topo da tela (feedback: o campo "Nome do documento" era redundante).
+  bool get needsTitle => this == DocumentType.outro;
+
+  /// Documentos cuja data de vencimento alimenta os alertas do app — nesses
+  /// a data é obrigatória; nos outros, opcional.
+  bool get requiresExpiry =>
+      this == DocumentType.cr ||
+      this == DocumentType.craf ||
+      this == DocumentType.guiaTrafego;
+
+  /// Rótulo curto usado nos botões de seleção de tipo.
+  String get shortLabel {
+    switch (this) {
+      case DocumentType.cr:          return 'CR';
+      case DocumentType.craf:        return 'CRAF';
+      case DocumentType.guiaTrafego: return 'Guias';
+      case DocumentType.notaFiscal:  return 'Nota F.';
+      case DocumentType.sigma:       return 'SIGMA';
+      case DocumentType.docPessoal:  return 'RG/CNH';
+      case DocumentType.outro:       return 'Outros';
+    }
+  }
 
   /// CRAF, Guia de Tráfego, Nota Fiscal e SIGMA são sempre de uma arma
   /// específica — não fazem sentido como documento pessoal solto.
@@ -141,11 +177,13 @@ enum DocumentType {
       this == DocumentType.notaFiscal ||
       this == DocumentType.sigma;
 
-  /// Tipos sugeridos de acordo com o contexto de cadastro: dentro de uma
-  /// arma (CRAF, Guia, Nota Fiscal, SIGMA) ou como documento pessoal,
-  /// solto (CR, Certificado de Clube). "Outro" vale para os dois casos.
+  /// Tipos oferecidos no cadastro conforme o contexto: dentro de uma arma
+  /// (CRAF, Guias) ou como documento pessoal, solto (CR, RG/CNH).
+  /// "Outros" vale para os dois casos.
   static List<DocumentType> forContext({required bool isGeneral}) {
-    return DocumentType.values.where((t) => t.isWeaponSpecific == !isGeneral || t == DocumentType.outro).toList();
+    return DocumentType.values
+        .where((t) => !t.isLegacy && (t.isWeaponSpecific == !isGeneral || t == DocumentType.outro))
+        .toList();
   }
 
   IconData get icon {
@@ -155,7 +193,7 @@ enum DocumentType {
       case DocumentType.guiaTrafego: return Icons.directions_car_rounded;
       case DocumentType.notaFiscal:  return Icons.receipt_long_rounded;
       case DocumentType.sigma:       return Icons.track_changes_rounded;
-      case DocumentType.certClube:   return Icons.emoji_events_rounded;
+      case DocumentType.docPessoal:  return Icons.badge_rounded;
       case DocumentType.outro:       return Icons.description_rounded;
     }
   }

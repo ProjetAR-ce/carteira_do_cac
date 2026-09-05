@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import '../../core/utils/file_storage.dart';
+import '../../features/documents/data/document_share.dart';
 import 'dart:io';
 
 /// Tela de visualização em tela cheia de um documento anexado — mostra a
@@ -20,6 +21,13 @@ class DocumentViewerScreen extends StatelessWidget {
         title: Text(title),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Enviar / compartilhar',
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () => DocumentShare.file(context, path: filePath, title: title),
+          ),
+        ],
       ),
       body: isPdf
           ? PDFView(filePath: filePath)
