@@ -1,65 +1,40 @@
 # Banners de apoiadores
 
-O app baixa este `sponsors.json` (via `raw.githubusercontent.com`) e mostra os
-banners no painel de apoio do dashboard — **três quadrados iguais, um para
-cada categoria**: Clube (esquerda), Loja (meio) e Despachante (direita). **Basta editar este arquivo no
-GitHub e salvar** — todos os apps atualizam sozinhos na próxima vez que
-abrirem com internet. Sem internet, o app usa a última versão baixada
-(cache local); quem nunca teve internet simplesmente não vê banner.
+> **Esta pasta não é mais usada.** Os banners passaram a ser gerenciados pelo
+> painel do site, e o `sponsors.json` que ficava aqui foi removido.
 
-## Como adicionar um patrocinador
+O app lê `AppConstants.sponsorsUrl`, que hoje aponta para
+`https://carteiradocac.projetarsolucoes.com/api/sponsors`. O formato do JSON
+continua exatamente o mesmo de antes — o que mudou é quem responde.
 
-1. Coloque a imagem do banner na pasta `sponsors/images/` deste repositório
-   (ou use qualquer URL `https` sua).
-2. Adicione uma entrada em `sponsors.json`:
+## O que fazer agora, em vez de editar arquivo
 
-```json
-{
-  "version": 1,
-  "sponsors": [
-    {
-      "id": "clube-tiro-xyz",
-      "name": "Clube de Tiro XYZ",
-      "category": "clube",
-      "image": "https://raw.githubusercontent.com/ProjetAR-ce/carteira_do_cac/main/sponsors/images/clube-tiro-xyz.png",
-      "link": "https://www.clubexyz.com.br",
-      "active": true
-    }
-  ]
-}
-```
+Tudo pelo painel administrativo (endereço secreto, guardado na Vercel):
 
-## Regras dos campos
+- **Subir um banner:** *Banners → Novo banner*. Você envia a imagem, escolhe a
+  categoria (clube, loja ou despachante) e o destino — site ou WhatsApp, com o
+  link `wa.me` montado a partir do telefone.
+- **Pausar ou tirar do ar:** botão *Pausar* na lista de banners. Vale na hora.
+- **Mensalidade:** *Mensalidades*. Dar baixa no pagamento lança a entrada no
+  caixa e mantém o banner no ar; quando a vigência vence sem renovação, o
+  banner **sai do ar sozinho**, sem ninguém precisar desligar nada.
 
-| Campo    | Obrigatório | Descrição                                                        |
-|----------|-------------|------------------------------------------------------------------|
-| `id`     | sim         | Identificador único, sem espaços (ex: `despachante-fulano`)      |
-| `name`   | sim         | Nome do patrocinador                                             |
-| `category` | sim       | `clube`, `loja` ou `despachante` — define em qual dos 3 quadrados aparece |
-| `image`  | sim         | URL **https** da imagem do banner                                |
-| `link`   | não         | Site/WhatsApp aberto ao tocar no banner                          |
-| `active` | não         | `false` pausa o banner sem apagar a entrada (padrão: `true`)     |
+## Especificação da imagem (não mudou)
 
-## Especificação da imagem
-
-- **Quadrada (1:1)** — recomendado **800×800 px** (PNG ou JPG)
+- **Quadrada (1:1)** — recomendado **800×800 px** (PNG, JPG ou WebP)
 - Fundo escuro combina melhor com o visual do app (tema verde-escuro)
 - O quadrado é pequeno na tela (~110 px): use logo grande e pouco texto
-- Peso ideal abaixo de 300 KB (é baixada pelo 4G do usuário)
+- Peso até 2 MB; o ideal é abaixo de 300 KB (é baixada pelo 4G do usuário)
 
-## Quando um quadrado está vazio
+## Como os três espaços funcionam
 
-Sem patrocinador ativo naquela categoria, o quadrado mostra "Aqui você
-encontra informações sobre Clubes de Tiro / Lojas / Despachantes" e o toque
-abre o e-mail de contato para anunciar. Mais de um patrocinador na mesma
-categoria? O quadrado alterna entre eles a cada 6 segundos.
+Continuam sendo três quadrados fixos na tela inicial — Clube (esquerda), Loja
+(meio) e Despachante (direita). Com mais de um patrocinador na mesma categoria,
+o quadrado alterna entre eles a cada 6 segundos. O painel tem uma prévia ao
+vivo que reproduz exatamente essa rotação.
 
-## Dicas
+## Medição
 
-- Trocou a arte de um patrocinador? Use uma URL nova (ou outro nome de
-  arquivo) — o app detecta a mudança e baixa a imagem nova.
-- Esqueceu a `category` (ou escreveu errado)? O patrocinador não some: ele
-  entra no primeiro quadrado que estiver vago.
-- Quando o site de gestão de anúncios existir, basta servir um JSON neste
-  mesmo formato e trocar `sponsorsUrl` em
-  `lib/core/constants/app_constants.dart`.
+O `link` que o app recebe não é o site do patrocinador: é um redirecionador
+(`/r/<id>`) que registra o clique e leva o usuário ao destino. As impressões o
+app envia em lote. Os dois números aparecem no painel, por banner e por cliente.

@@ -54,7 +54,7 @@ lista de banners de patrocinadores (sem nenhum dado do usuário). Política
 completa em
 [docs/politica-de-privacidade.md](docs/politica-de-privacidade.md) —
 versão pública (usar nas fichas da Play Store / App Store):
-https://projetar-ce.github.io/carteira_do_cac/politica-de-privacidade.html
+https://carteiradocac.projetarsolucoes.com/politica-de-privacidade
 
 ## 🧱 Stack
 
