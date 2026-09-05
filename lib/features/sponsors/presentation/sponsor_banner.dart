@@ -23,10 +23,32 @@ class _SponsorBannerState extends ConsumerState<SponsorBanner> {
   Timer? _timer;
   int _tick = 0;
 
+  /// Quem já foi contabilizado em cada quadrado. Sem isso, cada rebuild da
+  /// tela contaria uma impressão nova e inflaria o número entregue ao
+  /// patrocinador.
+  final Map<SponsorCategory, String> _jaContado = {};
+
   @override
   void dispose() {
     _timer?.cancel();
+    // Sair do dashboard fecha o lote pendente: sem isso, quem abrisse e
+    // fechasse o app rápido não contaria nenhuma impressão.
+    SponsorService.instance.enviarImpressoes();
     super.dispose();
+  }
+
+  /// Conta uma impressão por banner efetivamente exibido — na primeira vez
+  /// que ele aparece e a cada troca do rodízio, nunca a cada rebuild.
+  void _contabilizar(Map<SponsorCategory, List<Sponsor>> slots) {
+    for (final spec in _SlotSpec.all) {
+      final lista = slots[spec.category]!;
+      if (lista.isEmpty) continue;
+      final visivel = lista[_tick % lista.length];
+      if (_jaContado[spec.category] != visivel.id) {
+        _jaContado[spec.category] = visivel.id;
+        SponsorService.instance.registrarImpressao(visivel.id);
+      }
+    }
   }
 
   /// Só liga o rodízio quando algum quadrado tem mais de um anunciante —
@@ -87,6 +109,12 @@ class _SponsorBannerState extends ConsumerState<SponsorBanner> {
   Widget build(BuildContext context) {
     final slots = _bySlot(ref.watch(sponsorsProvider));
     _syncTimer(slots.values.any((list) => list.length > 1));
+
+    // Depois do frame: contar impressão é efeito colateral e não pode
+    // acontecer no meio da construção da árvore.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _contabilizar(slots);
+    });
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),

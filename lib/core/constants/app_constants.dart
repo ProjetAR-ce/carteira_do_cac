@@ -4,12 +4,20 @@ class AppConstants {
   static const String appName = 'Carteira CAC';
   static const String appVersion = '1.0.0';
 
-  /// Fonte remota dos banners de patrocinadores (clubes, despachantes,
-  /// advogados, lojas...). Hoje é um JSON hospedado no próprio repositório
-  /// do app; quando o site de gestão de anúncios existir, basta trocar a
-  /// URL mantendo o mesmo formato (ver sponsors/README.md).
-  static const String sponsorsUrl =
-      'https://raw.githubusercontent.com/ProjetAR-ce/carteira_do_cac/main/sponsors/sponsors.json';
+  /// Site e painel de gestão dos anunciantes. Tudo que o app troca com a
+  /// internet sai daqui — trocar de domínio é mexer só nesta linha.
+  static const String siteUrl = 'https://carteiradocac.projetarsolucoes.com';
+
+  /// Fonte remota dos banners de patrocinadores. Devolve o mesmo formato do
+  /// antigo sponsors.json do repositório; o que muda é que agora quem
+  /// responde é o painel, então pausar um banner (ou uma mensalidade vencer)
+  /// tira o anunciante do ar sozinho.
+  static const String sponsorsUrl = '$siteUrl/api/sponsors';
+
+  /// Para onde o app avisa quais banners realmente apareceram na tela. É o
+  /// que permite mostrar ao patrocinador quantas visualizações ele teve —
+  /// o clique, esse, é contado pelo próprio link do banner.
+  static const String sponsorEventsUrl = '$siteUrl/api/eventos';
 
   // Dias de antecedência para alertas
   static const int alertDays90 = 90;

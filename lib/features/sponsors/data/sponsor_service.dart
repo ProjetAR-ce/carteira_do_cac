@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:path/path.dart' as p;
@@ -56,6 +57,51 @@ class SponsorService {
   SponsorService._();
 
   static const _cacheFileName = 'sponsors.json';
+
+  /// Impressões ainda não enviadas. Elas são acumuladas e vão num lote só —
+  /// um POST por banner exibido gastaria a internet do usuário à toa.
+  final List<String> _impressoesPendentes = [];
+  Timer? _timerEnvio;
+
+  /// O servidor recusa lotes maiores que isso; enviamos antes de chegar lá.
+  static const _maxLote = 50;
+
+  /// Registra que um banner apareceu na tela. Não faz rede: só agenda.
+  void registrarImpressao(String sponsorId) {
+    if (_impressoesPendentes.length >= _maxLote) return;
+    _impressoesPendentes.add(sponsorId);
+
+    if (_impressoesPendentes.length >= _maxLote) {
+      enviarImpressoes();
+      return;
+    }
+    _timerEnvio ??= Timer(const Duration(seconds: 12), enviarImpressoes);
+  }
+
+  /// Envia o lote acumulado. Falhou? As impressões são descartadas em vez de
+  /// acumular para sempre — estatística de banner não vale segurar memória
+  /// nem repetir requisição no 4G do usuário.
+  Future<void> enviarImpressoes() async {
+    _timerEnvio?.cancel();
+    _timerEnvio = null;
+    if (_impressoesPendentes.isEmpty) return;
+
+    final lote = List<String>.from(_impressoesPendentes);
+    _impressoesPendentes.clear();
+
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final req = await client.postUrl(Uri.parse(AppConstants.sponsorEventsUrl));
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode({'impressoes': lote}));
+      final res = await req.close().timeout(const Duration(seconds: 10));
+      await res.drain<void>();
+    } catch (_) {
+      // Sem internet: segue a vida, o usuário não precisa saber.
+    } finally {
+      client.close();
+    }
+  }
 
   Future<Directory> _cacheDir() async {
     final support = await getApplicationSupportDirectory();
