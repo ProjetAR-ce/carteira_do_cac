@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/civil_date.dart';
 
 class DocumentModel {
   final int? id;
@@ -48,32 +49,35 @@ class DocumentModel {
         'created_at': createdAt.toIso8601String(),
       };
 
+  static const _unset = Object();
+
+  /// Nos campos opcionais, omitir mantém o valor e passar `null` limpa.
   DocumentModel copyWith({
     int? id,
-    int? weaponId,
+    Object? weaponId = _unset,
     String? type,
     String? title,
-    DateTime? issueDate,
-    DateTime? expiryDate,
-    String? photoPath,
-    String? notes,
+    Object? issueDate = _unset,
+    Object? expiryDate = _unset,
+    Object? photoPath = _unset,
+    Object? notes = _unset,
   }) =>
       DocumentModel(
         id: id ?? this.id,
-        weaponId: weaponId ?? this.weaponId,
+        weaponId: identical(weaponId, _unset) ? this.weaponId : weaponId as int?,
         type: type ?? this.type,
         title: title ?? this.title,
-        issueDate: issueDate ?? this.issueDate,
-        expiryDate: expiryDate ?? this.expiryDate,
-        photoPath: photoPath ?? this.photoPath,
-        notes: notes ?? this.notes,
+        issueDate: identical(issueDate, _unset) ? this.issueDate : issueDate as DateTime?,
+        expiryDate: identical(expiryDate, _unset) ? this.expiryDate : expiryDate as DateTime?,
+        photoPath: identical(photoPath, _unset) ? this.photoPath : photoPath as String?,
+        notes: identical(notes, _unset) ? this.notes : notes as String?,
         createdAt: createdAt,
       );
 
-  int? get daysUntilExpiry {
-    if (expiryDate == null) return null;
-    return expiryDate!.difference(DateTime.now()).inDays;
-  }
+  /// Dias até o vencimento, por dia civil: 0 = vence hoje (ainda vale),
+  /// negativo = já venceu.
+  int? get daysUntilExpiry =>
+      expiryDate == null ? null : CivilDate.daysBetween(DateTime.now(), expiryDate!);
 
   ExpiryStatus get expiryStatus {
     final days = daysUntilExpiry;
@@ -108,9 +112,9 @@ enum ExpiryStatus {
   String get label {
     switch (this) {
       case ExpiryStatus.ok:       return 'Em dia';
-      case ExpiryStatus.warning:  return 'Atenção';
-      case ExpiryStatus.alert:    return 'Alerta';
-      case ExpiryStatus.urgent:   return 'Urgente';
+      case ExpiryStatus.warning:  return 'Até 60 dias';
+      case ExpiryStatus.alert:    return 'Até 30 dias';
+      case ExpiryStatus.urgent:   return 'Até 15 dias';
       case ExpiryStatus.expired:  return 'Vencido';
       case ExpiryStatus.noExpiry: return 'Sem validade';
     }
@@ -189,7 +193,7 @@ enum DocumentType {
   IconData get icon {
     switch (this) {
       case DocumentType.cr:          return Icons.military_tech_rounded;
-      case DocumentType.craf:        return Icons.gavel_rounded;
+      case DocumentType.craf:        return Icons.verified_rounded;
       case DocumentType.guiaTrafego: return Icons.directions_car_rounded;
       case DocumentType.notaFiscal:  return Icons.receipt_long_rounded;
       case DocumentType.sigma:       return Icons.track_changes_rounded;

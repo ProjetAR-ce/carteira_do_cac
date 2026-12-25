@@ -1,15 +1,28 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/auth_service.dart';
+import 'pin_setup_helper.dart';
 
 enum PinMode { verify, setup, confirm }
 
 class PinScreen extends StatefulWidget {
   final PinMode mode;
   final String? pinToConfirm;
-  const PinScreen({super.key, required this.mode, this.pinToConfirm});
+
+  /// Quem abre em [PinMode.setup] logo depois de autenticar a pessoa passa
+  /// `true`; caso contrário a própria tela pede a autenticação atual antes de
+  /// deixar trocar um PIN existente.
+  final bool alreadyAuthenticated;
+
+  const PinScreen({
+    super.key,
+    required this.mode,
+    this.pinToConfirm,
+    this.alreadyAuthenticated = false,
+  });
 
   @override
   State<PinScreen> createState() => _PinScreenState();
@@ -19,6 +32,9 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
   String _pin = '';
   String _error = '';
   bool _loading = false;
+  bool _authorized = true;
+  Duration _wait = Duration.zero;
+  Timer? _waitTimer;
   late AnimationController _shakeCtrl;
 
   static const _pinLength = 4;
@@ -27,16 +43,70 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
   void initState() {
     super.initState();
     _shakeCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
+    if (widget.mode == PinMode.verify) _refreshWait();
+    if (widget.mode == PinMode.setup && !widget.alreadyAuthenticated) {
+      _authorized = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _requireCurrentAuth());
+    }
+  }
+
+  Future<void> _requireCurrentAuth() async {
+    final ok = await confirmCurrentAuth(context);
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _authorized = true);
+    } else {
+      Navigator.of(context).pop(false);
+    }
+  }
+
+  /// Mostra a contagem regressiva enquanto o PIN está em espera por erros.
+  Future<void> _refreshWait() async {
+    final wait = await AuthService.instance.pinLockRemaining();
+    if (!mounted) return;
+    setState(() => _wait = wait);
+    if (wait > Duration.zero) {
+      _waitTimer ??= Timer.periodic(const Duration(seconds: 1), (_) => _refreshWait());
+    } else {
+      _waitTimer?.cancel();
+      _waitTimer = null;
+    }
+  }
+
+  String get _waitText {
+    final s = _wait.inSeconds + 1;
+    final time = s >= 60 ? '${s ~/ 60} min ${(s % 60).toString().padLeft(2, '0')} s' : '$s s';
+    return 'Muitas tentativas erradas. Tente de novo em $time.';
+  }
+
+  void _showForgotPin() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceCard,
+        title: const Text('Esqueci o PIN', style: TextStyle(color: AppColors.textPrimary)),
+        content: const Text(
+          'O PIN fica só neste celular e ninguém consegue recuperá-lo por você.\n\n'
+          'Se você ativou o bloqueio do celular, volte e entre com ele. Depois é só criar outro PIN nas Configurações.\n\n'
+          'Sem isso, a saída é reinstalar o app e restaurar o seu backup. Atenção: desinstalar apaga tudo o que está guardado aqui. Só faça isso se tiver o arquivo de backup e a senha dele.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendi')),
+        ],
+      ),
+    );
   }
 
   @override
   void dispose() {
+    _waitTimer?.cancel();
     _shakeCtrl.dispose();
     super.dispose();
   }
 
   void _addDigit(String digit) {
-    if (_pin.length >= _pinLength || _loading) return;
+    if (_pin.length >= _pinLength || _loading || _wait > Duration.zero) return;
     setState(() {
       _pin += digit;
       _error = '';
@@ -59,10 +129,12 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
         Navigator.of(context).pop(true);
       } else {
         _shake('PIN incorreto. Tente novamente.');
+        await _refreshWait();
       }
     } else if (widget.mode == PinMode.setup) {
       if (!mounted) return;
-      final confirmed = await Navigator.of(context).push<bool>(
+      final navigator = Navigator.of(context);
+      final confirmed = await navigator.push<bool>(
         MaterialPageRoute(
           builder: (_) => PinScreen(mode: PinMode.confirm, pinToConfirm: _pin),
         ),
@@ -75,8 +147,12 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
       }
     } else if (widget.mode == PinMode.confirm) {
       if (_pin == widget.pinToConfirm) {
-        await AuthService.instance.setupPin(_pin);
-        if (mounted) Navigator.of(context).pop(true);
+        try {
+          await AuthService.instance.setupPin(_pin);
+          if (mounted) Navigator.of(context).pop(true);
+        } catch (_) {
+          if (mounted) _shake('Não foi possível salvar o PIN. Tente novamente.');
+        }
       } else {
         _shake('PINs não coincidem. Tente novamente.');
       }
@@ -95,6 +171,13 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    if (!_authorized) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator(color: AppColors.accent)),
+      );
+    }
+
     final title = widget.mode == PinMode.verify
         ? 'Digite seu PIN'
         : widget.mode == PinMode.confirm
@@ -115,7 +198,9 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
             ? const BoxDecoration(gradient: AppColors.backgroundGradient)
             : null,
         child: SafeArea(
-          child: Column(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (widget.mode == PinMode.verify) ...[
@@ -139,7 +224,16 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
                 ),
               ),
               const SizedBox(height: 8),
-              if (_error.isNotEmpty)
+              if (_wait > Duration.zero)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    _waitText,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.statusUrgent, fontSize: 14),
+                  ),
+                )
+              else if (_error.isNotEmpty)
                 Text(
                   _error,
                   style: const TextStyle(color: AppColors.statusUrgent, fontSize: 13),
@@ -148,8 +242,16 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
               _buildDots(),
               const SizedBox(height: 48),
               _buildKeypad(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              if (widget.mode == PinMode.verify)
+                TextButton(
+                  onPressed: _showForgotPin,
+                  child: const Text('Esqueci o PIN', style: TextStyle(color: AppColors.textSecondary)),
+                ),
+              const SizedBox(height: 8),
             ],
+              ),
+            ),
           ),
         ),
       ),
@@ -250,7 +352,12 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
           width: 72,
           height: 72,
           alignment: Alignment.center,
-          child: const Icon(Icons.backspace_outlined, color: AppColors.textSecondary, size: 24),
+          child: const Icon(
+            Icons.backspace_outlined,
+            color: AppColors.textSecondary,
+            size: 24,
+            semanticLabel: 'Apagar',
+          ),
         ),
       ),
     );

@@ -28,12 +28,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Identidade do app nas lojas: não pode mudar depois da publicação.
         applicationId = "br.com.carteiracac.carteira_cac"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 36
         multiDexEnabled = true
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -65,6 +63,24 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
         }
+    }
+}
+
+// Aviso bem visível quando o release sai com a chave de debug.
+gradle.taskGraph.whenReady {
+    val buildingRelease = allTasks.any {
+        it.project == project && it.name in setOf("packageRelease", "bundleRelease", "assembleRelease")
+    }
+    if (buildingRelease && keystoreProperties.isEmpty()) {
+        logger.warn(
+            """
+            ************************************************************
+            ATENÇÃO: android/key.properties não encontrado.
+            Este release está assinado com a chave de DEBUG e NÃO serve
+            para distribuir (nem na Play Store, nem por link).
+            ************************************************************
+            """.trimIndent()
+        )
     }
 }
 

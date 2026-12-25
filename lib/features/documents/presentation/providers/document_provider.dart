@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/document_repository.dart';
+import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/utils/file_storage.dart';
 import '../../../../shared/models/document_model.dart';
 
@@ -24,28 +26,24 @@ class WeaponDocumentsNotifier extends FamilyAsyncNotifier<List<DocumentModel>, i
   }
 
   Future<DocumentModel> add(DocumentModel doc) async {
-    final id = await _repo.insert(doc);
-    final created = doc.copyWith(id: id);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    final created = doc.copyWith(id: await _repo.insert(doc));
+    await _afterChange();
     return created;
   }
 
   Future<void> edit(DocumentModel doc) async {
-    final matches = (state.valueOrNull ?? []).where((d) => d.id == doc.id);
-    final old = matches.isEmpty ? null : matches.first;
-    await _repo.update(doc);
-    state = AsyncData((state.valueOrNull ?? []).map((d) => d.id == doc.id ? doc : d).toList());
-    if (old?.photoPath != null && old!.photoPath != doc.photoPath) {
-      await FileStorage.deleteFile(old.photoPath);
-    }
+    await _updateDocument(_repo, doc);
+    await _afterChange();
   }
 
   Future<void> remove(int id) async {
-    final matches = (state.valueOrNull ?? []).where((d) => d.id == id);
-    final removed = matches.isEmpty ? null : matches.first;
-    await _repo.delete(id);
-    state = AsyncData((state.valueOrNull ?? []).where((d) => d.id != id).toList());
-    await FileStorage.deleteFile(removed?.photoPath);
+    await _deleteDocument(_repo, id);
+    await _afterChange();
+  }
+
+  Future<void> _afterChange() async {
+    state = AsyncData(await _repo.getByWeapon(arg));
+    refreshDocumentSummaries(ref);
   }
 }
 
@@ -68,35 +66,53 @@ class GeneralDocumentsNotifier extends AsyncNotifier<List<DocumentModel>> {
   }
 
   Future<DocumentModel> add(DocumentModel doc) async {
-    final id = await _repo.insert(doc);
-    final created = doc.copyWith(id: id);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    final created = doc.copyWith(id: await _repo.insert(doc));
+    await _afterChange();
     return created;
   }
 
   Future<void> edit(DocumentModel doc) async {
-    final matches = (state.valueOrNull ?? []).where((d) => d.id == doc.id);
-    final old = matches.isEmpty ? null : matches.first;
-    await _repo.update(doc);
-    state = AsyncData((state.valueOrNull ?? []).map((d) => d.id == doc.id ? doc : d).toList());
-    if (old?.photoPath != null && old!.photoPath != doc.photoPath) {
-      await FileStorage.deleteFile(old.photoPath);
-    }
+    await _updateDocument(_repo, doc);
+    await _afterChange();
   }
 
   Future<void> remove(int id) async {
-    final matches = (state.valueOrNull ?? []).where((d) => d.id == id);
-    final removed = matches.isEmpty ? null : matches.first;
-    await _repo.delete(id);
-    state = AsyncData((state.valueOrNull ?? []).where((d) => d.id != id).toList());
-    await FileStorage.deleteFile(removed?.photoPath);
+    await _deleteDocument(_repo, id);
+    await _afterChange();
   }
+
+  Future<void> _afterChange() async {
+    state = AsyncData(await _repo.getGeneral());
+    refreshDocumentSummaries(ref);
+  }
+}
+
+/// Grava a edição e só então apaga o anexo que ela substituiu.
+Future<void> _updateDocument(DocumentRepository repo, DocumentModel doc) async {
+  final old = await repo.getById(doc.id!);
+  await repo.update(doc);
+  if (old?.photoPath != doc.photoPath) await FileStorage.deleteFile(old?.photoPath);
+}
+
+Future<void> _deleteDocument(DocumentRepository repo, int id) async {
+  final removed = await repo.getById(id);
+  await repo.delete(id);
+  await FileStorage.deleteFile(removed?.photoPath);
+}
+
+/// Atualiza as listas gerais de documentos e a agenda de avisos depois de
+/// qualquer mudança em documentos.
+void refreshDocumentSummaries(Ref ref) {
+  ref.invalidate(allDocumentsProvider);
+  ref.invalidate(expiringSoonProvider);
+  unawaited(NotificationService.instance.rescheduleAll());
 }
 
 final allDocumentsProvider = FutureProvider<List<DocumentModel>>((ref) {
   return ref.read(documentRepositoryProvider).getAll();
 });
 
+/// Vencidos e a vencer nos próximos 90 dias.
 final expiringSoonProvider = FutureProvider<List<DocumentModel>>((ref) {
   return ref.read(documentRepositoryProvider).getExpiringSoon(90);
 });

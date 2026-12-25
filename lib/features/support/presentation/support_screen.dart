@@ -1,313 +1,165 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
-import '../data/abacatepay_service.dart';
 import '../../../shared/widgets/responsive_body.dart';
+import '../../legal/presentation/terms_screen.dart';
+import '../data/support_service.dart';
 
-/// Tela "Apoie o app": doação por PIX via AbacatePay. A pessoa escolhe o
-/// valor, o app gera o QR Code + copia-e-cola e acompanha até o pagamento.
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key});
+  /// Troca a loja nos testes.
+  final SupportService? service;
+
+  const SupportScreen({super.key, this.service});
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
 }
 
-enum _Stage { pickAmount, loading, showPix, paid }
-
 class _SupportScreenState extends State<SupportScreen> {
-  static const _presets = [5, 10, 20, 50];
+  late final SupportService _service = widget.service ?? SupportService.instance;
 
-  final _customCtrl = TextEditingController();
-  int? _selectedPreset = 10;
-  _Stage _stage = _Stage.pickAmount;
-  PixCharge? _charge;
-  Uint8List? _qrBytes;
-  Timer? _pollTimer;
-  String? _error;
+  static const _labels = {
+    'apoio_pequeno': 'Apoio pequeno',
+    'apoio_medio': 'Apoio médio',
+    'apoio_grande': 'Apoio grande',
+  };
+
+  static final _storeName = Platform.isIOS ? 'App Store' : 'Google Play';
+
+  /// Com artigo: "a App Store", "o Google Play".
+  static final _theStore = Platform.isIOS ? 'a App Store' : 'o Google Play';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_service.start());
+  }
 
   @override
   void dispose() {
-    _pollTimer?.cancel();
-    _customCtrl.dispose();
+    // Depois do quadro: avisar quem escuta durante a desmontagem é erro.
+    final service = _service;
+    WidgetsBinding.instance.addPostFrameCallback((_) => service.clearMessage());
     super.dispose();
   }
 
-  int? get _amountCents {
-    if (_selectedPreset != null) return _selectedPreset! * 100;
-    final normalized = _customCtrl.text.trim().replaceAll(',', '.');
-    final reais = double.tryParse(normalized);
-    if (reais == null) return null;
-    return (reais * 100).round();
-  }
-
-  /// Mínimo de R$ 5: abaixo disso as taxas do gateway consomem a doação.
-  static const _minCents = 500;
-
-  Future<void> _generatePix() async {
-    final cents = _amountCents;
-    if (cents == null || cents < _minCents) {
-      setState(() => _error = 'O valor mínimo da doação é R\$ 5,00.');
-      return;
-    }
-    setState(() {
-      _stage = _Stage.loading;
-      _error = null;
-    });
-    try {
-      final charge = await AbacatePayService.instance.createPix(cents);
-      if (!mounted) return;
-      setState(() {
-        _charge = charge;
-        _qrBytes = Uint8List.fromList(charge.qrPngBytes);
-        _stage = _Stage.showPix;
-      });
-      _startPolling();
-    } on AbacatePayException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _stage = _Stage.pickAmount;
-        _error = e.message;
-      });
-    }
-  }
-
-  void _startPolling() {
-    _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
-      final charge = _charge;
-      if (charge == null) return;
-      try {
-        final status = await AbacatePayService.instance.checkStatus(charge.id);
-        if (!mounted) return;
-        if (status == 'PAID') {
-          _pollTimer?.cancel();
-          setState(() => _stage = _Stage.paid);
-        } else if (status == 'EXPIRED' || status == 'CANCELLED') {
-          _pollTimer?.cancel();
-          setState(() {
-            _stage = _Stage.pickAmount;
-            _charge = null;
-            _error = 'O PIX expirou. Gere um novo quando quiser.';
-          });
-        }
-      } catch (_) {
-        // Sem internet momentânea: continua tentando no próximo tick.
-      }
-    });
-  }
-
-  Future<void> _copyBrCode() async {
-    final code = _charge?.brCode;
-    if (code == null) return;
-    await Clipboard.setData(ClipboardData(text: code));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('Código PIX copiado! Cole no app do seu banco.'),
-      backgroundColor: AppColors.surfaceCard,
-    ));
-  }
+  String? get _message => switch (_service.status) {
+        SupportStatus.idle => null,
+        SupportStatus.buying => 'Continue na tela de pagamento da loja.',
+        SupportStatus.pending =>
+          'A loja ainda está confirmando o pagamento. Pode fechar o app: a confirmação chega sozinha.',
+        SupportStatus.unfinished =>
+          'O pagamento foi feito, mas falta concluir com a loja. Verifique a internet e abra esta '
+              'tela de novo. Não é preciso pagar outra vez.',
+        SupportStatus.thanks => 'Obrigado pelo apoio!',
+        SupportStatus.error => 'A compra não foi concluída. Se quiser, tente de novo daqui a pouco.',
+      };
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Apoie o app'),
+        title: const Text('Apoiar o app'),
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
       ),
       body: SafeArea(
-        child: switch (_stage) {
-          _Stage.pickAmount => _buildPickAmount(),
-          _Stage.loading => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
-          _Stage.showPix => _buildShowPix(),
-          _Stage.paid => _buildPaid(),
-        },
-      ),
-    );
-  }
-
-  Widget _buildPickAmount() {
-    return ListView(
-      padding: responsivePadding(context, horizontal: 20, top: 20, bottom: 20),
-      children: [
-        Container(
-          width: 72,
-          height: 72,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.accent.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.favorite_rounded, color: AppColors.accent, size: 36),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Ajude a manter o app no ar',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 19, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'O Carteira do CAC é gratuito e feito por desenvolvedores independentes. '
-          'Sua doação via PIX, de qualquer valor, paga os custos e financia as próximas funcionalidades.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.5),
-        ),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          alignment: WrapAlignment.center,
-          children: _presets.map((v) {
-            final selected = _selectedPreset == v;
-            return ChoiceChip(
-              label: Text('R\$ $v'),
-              selected: selected,
-              onSelected: (_) => setState(() {
-                _selectedPreset = v;
-                _customCtrl.clear();
-              }),
-              selectedColor: AppColors.accent,
-              backgroundColor: AppColors.surfaceCard,
-              labelStyle: TextStyle(
-                color: selected ? AppColors.textOnAccent : AppColors.textSecondary,
-                fontWeight: FontWeight.w700,
-              ),
-              side: BorderSide(color: selected ? AppColors.accent : AppColors.border),
+        top: false,
+        child: ListenableBuilder(
+          listenable: _service,
+          builder: (context, _) {
+            final message = _message;
+            return ListView(
+              padding: responsivePadding(context, horizontal: 20, top: 24, bottom: 32),
+              children: [
+                const Text(
+                  'O Carteira do CAC é gratuito. Se ele ajuda você, dá para apoiar com um valor '
+                  'pequeno.',
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 18, height: 1.4),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'O apoio é voluntário e não libera nenhum recurso: o app continua igual para todo '
+                  'mundo. É um pagamento único, feito pela loja ($_storeName).',
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 15, height: 1.45),
+                ),
+                const SizedBox(height: 24),
+                if (message != null) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceCard,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Text(
+                        message,
+                        style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, height: 1.4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (_service.products.isEmpty)
+                  const Text(
+                    'O apoio não está disponível agora.',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
+                  ),
+                for (final product in _service.products)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: OutlinedButton(
+                      onPressed: _service.canBuy ? () => _service.buy(product) : null,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        disabledForegroundColor: AppColors.textSecondary,
+                        side: const BorderSide(color: AppColors.accent),
+                        minimumSize: const Size(double.infinity, 56),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _labels[product.id] ?? product.title,
+                              style: const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              product.price,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  'Não recebemos os dados do seu cartão. O reembolso é pedido para $_theStore, sem '
+                  'prejuízo dos seus direitos de consumidor.',
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.45),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => const TermsScreen())),
+                    child: const Text('Termos de Uso'),
+                  ),
+                ),
+              ],
             );
-          }).toList(),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _customCtrl,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textPrimary),
-          decoration: const InputDecoration(
-            labelText: 'Ou digite outro valor (R\$)',
-            hintText: 'mínimo R\$ 5',
-          ),
-          onChanged: (_) => setState(() => _selectedPreset = null),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(_error!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.statusUrgent, fontSize: 13)),
-        ],
-        const SizedBox(height: 20),
-        ElevatedButton.icon(
-          onPressed: _generatePix,
-          icon: const Icon(Icons.qr_code_2_rounded),
-          label: const Text('Gerar PIX'),
-          style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 52)),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Pagamento processado pela AbacatePay. Nenhum dado do seu acervo é enviado.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textDisabled, fontSize: 11),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildShowPix() {
-    return ListView(
-      padding: responsivePadding(context, horizontal: 20, top: 20, bottom: 20),
-      children: [
-        const Text(
-          'Escaneie o QR Code ou use o copia-e-cola',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 16),
-        if (_qrBytes != null)
-          Center(
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Image.memory(_qrBytes!, width: 220, height: 220, fit: BoxFit.contain),
-            ),
-          ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: _copyBrCode,
-          icon: const Icon(Icons.copy_rounded, size: 18),
-          label: const Text('Copiar código PIX'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.accent,
-            side: const BorderSide(color: AppColors.accent),
-            minimumSize: const Size(double.infinity, 48),
-          ),
-        ),
-        const SizedBox(height: 20),
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
-            ),
-            SizedBox(width: 10),
-            Flexible(
-              child: Text('Aguardando pagamento...',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'O QR Code vale por 15 minutos. Assim que o PIX cair, confirmamos aqui.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textDisabled, fontSize: 11.5),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPaid() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 96,
-              height: 96,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.statusOk.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.favorite_rounded, color: AppColors.statusOk, size: 48),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Muito obrigado! 💚',
-              style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Seu apoio mantém o Carteira do CAC no ar e gratuito para toda a comunidade CAC.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.5),
-            ),
-            const SizedBox(height: 28),
-            ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Voltar ao app'),
-            ),
-          ],
+          },
         ),
       ),
     );

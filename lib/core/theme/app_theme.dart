@@ -18,7 +18,7 @@ class AppTheme {
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
         error: AppColors.statusUrgent,
-        onError: AppColors.textPrimary,
+        onError: AppColors.textOnAccent,
       ),
       scaffoldBackgroundColor: AppColors.background,
       appBarTheme: const AppBarTheme(
@@ -85,6 +85,35 @@ class AppTheme {
         labelStyle: const TextStyle(color: AppColors.textSecondary),
         hintStyle: const TextStyle(color: AppColors.textDisabled),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.accent,
+          minimumSize: const Size(48, 48),
+        ),
+      ),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.surfaceCard,
+        titleTextStyle: TextStyle(color: AppColors.textPrimary, fontSize: 19, fontWeight: FontWeight.w700),
+        contentTextStyle: TextStyle(color: AppColors.textSecondary, fontSize: 15, height: 1.4),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surfaceCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: AppColors.surfaceCard,
+        contentTextStyle: TextStyle(color: AppColors.textPrimary, fontSize: 14),
+        actionTextColor: AppColors.accent,
+        behavior: SnackBarBehavior.floating,
+      ),
+      datePickerTheme: const DatePickerThemeData(backgroundColor: AppColors.surfaceCard),
+      timePickerTheme: const TimePickerThemeData(backgroundColor: AppColors.surfaceCard),
       dividerTheme: const DividerThemeData(
         color: AppColors.divider,
         thickness: 1,

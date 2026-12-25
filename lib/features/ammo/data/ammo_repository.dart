@@ -1,4 +1,5 @@
 import '../../../core/database/database_helper.dart';
+import '../../../core/utils/data_changes.dart';
 import '../../../shared/models/ammo_entry.dart';
 
 class AmmoRepository {
@@ -27,11 +28,15 @@ class AmmoRepository {
 
   Future<int> insert(AmmoEntry entry) async {
     final db = await _db.database;
-    return db.insert('ammo_entries', entry.toMap());
+    final id = await db.insert('ammo_entries', entry.toMap());
+    DataChanges.instance.notify();
+    return id;
   }
 
   Future<int> delete(int id) async {
     final db = await _db.database;
-    return db.delete('ammo_entries', where: 'id = ?', whereArgs: [id]);
+    final count = await db.delete('ammo_entries', where: 'id = ?', whereArgs: [id]);
+    DataChanges.instance.notify();
+    return count;
   }
 }

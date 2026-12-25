@@ -1,4 +1,7 @@
 import '../../../core/database/database_helper.dart';
+import '../../../core/utils/civil_date.dart';
+import '../../../core/utils/data_changes.dart';
+import '../../../core/utils/file_storage.dart';
 import '../../../shared/models/document_model.dart';
 
 class DocumentRepository {
@@ -12,7 +15,7 @@ class DocumentRepository {
       whereArgs: [weaponId],
       orderBy: 'created_at DESC',
     );
-    return maps.map(DocumentModel.fromMap).toList();
+    return _toModels(maps);
   }
 
   Future<List<DocumentModel>> getGeneral() async {
@@ -22,40 +25,58 @@ class DocumentRepository {
       where: 'weapon_id IS NULL',
       orderBy: 'created_at DESC',
     );
-    return maps.map(DocumentModel.fromMap).toList();
+    return _toModels(maps);
   }
 
   Future<List<DocumentModel>> getAll() async {
     final db = await _db.database;
     final maps = await db.query('documents', orderBy: 'expiry_date ASC');
-    return maps.map(DocumentModel.fromMap).toList();
+    return _toModels(maps);
   }
 
+  /// Documentos que vencem em até [days] dias, incluindo os já vencidos (os
+  /// mais atrasados primeiro).
   Future<List<DocumentModel>> getExpiringSoon(int days) async {
     final db = await _db.database;
-    final cutoff = DateTime.now().add(Duration(days: days)).toIso8601String();
-    final now = DateTime.now().toIso8601String();
+    final firstDayOut = CivilDate.shift(DateTime.now(), days + 1);
     final maps = await db.query(
       'documents',
-      where: 'expiry_date IS NOT NULL AND expiry_date >= ? AND expiry_date <= ?',
-      whereArgs: [now, cutoff],
+      where: 'expiry_date IS NOT NULL AND expiry_date < ?',
+      whereArgs: [firstDayOut.toIso8601String()],
       orderBy: 'expiry_date ASC',
     );
-    return maps.map(DocumentModel.fromMap).toList();
+    return _toModels(maps);
+  }
+
+  Future<DocumentModel?> getById(int id) async {
+    final db = await _db.database;
+    final maps = await db.query('documents', where: 'id = ?', whereArgs: [id]);
+    return maps.isEmpty ? null : (await _toModels(maps)).first;
   }
 
   Future<int> insert(DocumentModel doc) async {
     final db = await _db.database;
-    return db.insert('documents', doc.toMap());
+    final id = await db.insert('documents', await FileStorage.storedRow(doc.toMap()));
+    DataChanges.instance.notify();
+    return id;
   }
 
   Future<int> update(DocumentModel doc) async {
     final db = await _db.database;
-    return db.update('documents', doc.toMap(), where: 'id = ?', whereArgs: [doc.id]);
+    final count = await db.update('documents', await FileStorage.storedRow(doc.toMap()),
+        where: 'id = ?', whereArgs: [doc.id]);
+    DataChanges.instance.notify();
+    return count;
   }
 
   Future<int> delete(int id) async {
     final db = await _db.database;
-    return db.delete('documents', where: 'id = ?', whereArgs: [id]);
+    final count = await db.delete('documents', where: 'id = ?', whereArgs: [id]);
+    DataChanges.instance.notify();
+    return count;
   }
+
+  Future<List<DocumentModel>> _toModels(List<Map<String, dynamic>> maps) async => [
+        for (final map in maps) DocumentModel.fromMap(await FileStorage.resolveRow(map)),
+      ];
 }

@@ -7,11 +7,11 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../../shared/models/habituality_entry.dart';
 
 /// Gera o relatório anual do lembrete de frequências em PDF — um controle
-/// pessoal do atirador, não o comprovante oficial de habitualidade (esse é
-/// sempre o livro/ata do clube onde a atividade foi realizada).
+/// pessoal do atirador, não o comprovante de habitualidade (esse é emitido
+/// pela entidade de tiro).
 class HabitualityPdf {
-  static const _green = PdfColor.fromInt(0xFF1F3023);
-  static const _gold = PdfColor.fromInt(0xFFC9A85C);
+  static const _navy = PdfColor.fromInt(0xFF1A2744);
+  static const _gold = PdfColor.fromInt(0xFFD4A843);
 
   static Future<File> generate({
     required int year,
@@ -31,15 +31,15 @@ class HabitualityPdf {
           alignment: pw.Alignment.centerRight,
           margin: const pw.EdgeInsets.only(top: 8),
           child: pw.Text(
-            'Gerado pelo app Carteira do CAC em ${fmt.format(DateTime.now())} — página ${ctx.pageNumber}/${ctx.pagesCount}',
-            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+            'Gerado pelo app Carteira do CAC em ${fmt.format(DateTime.now())} - página ${ctx.pageNumber}/${ctx.pagesCount}',
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
           ),
         ),
         build: (ctx) => [
           pw.Container(
             padding: const pw.EdgeInsets.all(14),
             decoration: pw.BoxDecoration(
-              color: _green,
+              color: _navy,
               borderRadius: pw.BorderRadius.circular(8),
             ),
             child: pw.Row(
@@ -54,7 +54,7 @@ class HabitualityPdf {
                     ),
                     pw.SizedBox(height: 2),
                     pw.Text(
-                      'Controle pessoal de idas ao clube — Ano $year',
+                      'Controle pessoal de idas ao clube - Ano $year',
                       style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 10),
                     ),
                   ],
@@ -80,15 +80,15 @@ class HabitualityPdf {
                 [
                   fmt.format(e.date),
                   timeFmt.format(e.date),
-                  e.club,
-                  e.caliber ?? '-',
+                  pdfSafeText(e.club),
+                  pdfSafeText(e.caliber ?? '-'),
                 ],
             ],
             headerStyle: pw.TextStyle(color: PdfColors.white, fontSize: 9, fontWeight: pw.FontWeight.bold),
-            headerDecoration: const pw.BoxDecoration(color: _green),
+            headerDecoration: const pw.BoxDecoration(color: _navy),
             cellStyle: const pw.TextStyle(fontSize: 9),
             cellPadding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF2F4F0)),
+            oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF1F4FA)),
             columnWidths: {
               0: const pw.FlexColumnWidth(1.4),
               1: const pw.FlexColumnWidth(1),
@@ -98,9 +98,9 @@ class HabitualityPdf {
           ),
           pw.SizedBox(height: 14),
           pw.Text(
-            'Este relatório é um controle pessoal do atirador. Os registros oficiais de '
-            'habitualidade são os livros/atas do clube de tiro onde as atividades foram realizadas.',
-            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+            'Este relatório é um controle pessoal e não comprova habitualidade. '
+            'O comprovante é emitido pelo clube ou entidade de tiro.',
+            style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
           ),
         ],
       ),
@@ -122,12 +122,28 @@ class HabitualityPdf {
         ),
         child: pw.Column(
           children: [
-            pw.Text(value, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: _green)),
+            pw.Text(value, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: _navy)),
             pw.SizedBox(height: 2),
-            pw.Text(label, style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+            pw.Text(label, style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
           ],
         ),
       ),
     );
   }
+}
+
+/// A fonte padrão do PDF só tem caracteres latinos: aspas curvas, travessões
+/// e emojis colados do teclado do celular sairiam como um quadrado.
+String pdfSafeText(String text) {
+  const replacements = {'\u2013': '-', '\u2014': '-', '\u2018': "'", '\u2019': "'", '\u201C': '"', '\u201D': '"'};
+  final result = StringBuffer();
+  for (final rune in text.runes) {
+    final char = String.fromCharCode(rune);
+    if (rune <= 0xFF) {
+      result.write(char);
+    } else {
+      result.write(replacements[char] ?? '');
+    }
+  }
+  return result.toString().trim();
 }

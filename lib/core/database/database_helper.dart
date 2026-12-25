@@ -1,9 +1,14 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+import 'renewal_defaults.dart';
 
 class DatabaseHelper {
   static DatabaseHelper? _instance;
   static Database? _database;
+
+  /// Versão do esquema; também vai no backup, para recusar arquivo feito por
+  /// uma versão mais nova do app.
+  static const schemaVersion = 5;
 
   DatabaseHelper._();
   static DatabaseHelper get instance => _instance ??= DatabaseHelper._();
@@ -15,7 +20,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'carteira_cac.db');
     return openDatabase(
       path,
-      version: 4,
+      version: schemaVersion,
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
@@ -86,6 +91,27 @@ class DatabaseHelper {
     }
     if (oldVersion < 4) {
       await _createV4Tables(db);
+    } else if (oldVersion < 5) {
+      await _upgradeRenewalTasks(db);
+    }
+  }
+
+  /// Atualiza os textos padrão antigos da lista de renovação, preservando
+  /// marcações e itens da pessoa. Não altera estrutura nem outras tabelas.
+  static Future<void> _upgradeRenewalTasks(DatabaseExecutor db) async {
+    final rows = await db.query('renewal_tasks', orderBy: 'sort ASC, id ASC');
+    final plan = RenewalDefaults.upgradePlan(rows);
+    for (final entry in plan.renames.entries) {
+      await db.update(
+        'renewal_tasks',
+        {'title': entry.value},
+        where: 'id = ?',
+        whereArgs: [rows[entry.key]['id']],
+      );
+    }
+    var sort = RenewalDefaults.nextSort(rows);
+    for (final title in plan.additions) {
+      await db.insert('renewal_tasks', {'title': title, 'done': 0, 'sort': sort++});
     }
   }
 
@@ -140,23 +166,10 @@ class DatabaseHelper {
 
   /// Checklist padrão de renovação do CR. Também usado pelo botão
   /// "restaurar lista padrão" da tela de renovação.
-  static Future<void> seedRenewalTasks(Database db) async {
-    const defaults = [
-      'Requerimento de renovação (SisGCorp)',
-      'Documento de identidade (cópia)',
-      'Comprovante de residência atualizado',
-      'Certidões negativas (Federal, Estadual, Militar e Eleitoral)',
-      'Comprovante de ocupação lícita',
-      'Laudo de aptidão psicológica (psicólogo credenciado)',
-      'Comprovante de capacidade técnica (instrutor credenciado)',
-      'Comprovante de filiação ao clube de tiro',
-      'Comprovante de habitualidade (relatório do app)',
-      'Declaração de local seguro do acervo',
-      'GRU / taxa paga',
-    ];
+  static Future<void> seedRenewalTasks(DatabaseExecutor db) async {
     final batch = db.batch();
-    for (var i = 0; i < defaults.length; i++) {
-      batch.insert('renewal_tasks', {'title': defaults[i], 'done': 0, 'sort': i});
+    for (var i = 0; i < RenewalDefaults.titles.length; i++) {
+      batch.insert('renewal_tasks', {'title': RenewalDefaults.titles[i], 'done': 0, 'sort': i});
     }
     await batch.commit(noResult: true);
   }

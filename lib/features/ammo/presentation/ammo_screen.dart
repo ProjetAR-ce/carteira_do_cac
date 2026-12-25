@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/ammo_entry.dart';
+import '../../../shared/widgets/feedback.dart';
 import 'providers/ammo_provider.dart';
 
 /// Controle de munição: saldo por calibre e histórico de compras/consumo.
@@ -30,7 +31,10 @@ class AmmoScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           balancesAsync.when(
             loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
-            error: (e, _) => const SizedBox(),
+            error: (_, _) => ErrorNotice(
+              message: 'Não foi possível calcular o saldo.',
+              onRetry: () => ref.invalidate(ammoBalancesProvider),
+            ),
             data: (balances) => balances.isEmpty
                 ? Container(
                     padding: const EdgeInsets.all(20),
@@ -72,7 +76,7 @@ class AmmoScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(b.key,
-                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                             Text(
                               '${b.value}',
                               style: TextStyle(
@@ -93,7 +97,10 @@ class AmmoScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           entriesAsync.when(
             loading: () => const SizedBox(),
-            error: (e, _) => const SizedBox(),
+            error: (_, _) => ErrorNotice(
+              message: 'Não foi possível carregar os lançamentos.',
+              onRetry: () => ref.invalidate(ammoEntriesProvider),
+            ),
             data: (entries) => entries.isEmpty
                 ? const Padding(
                     padding: EdgeInsets.only(top: 8),
@@ -161,7 +168,7 @@ class _EntryCard extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  purchase ? Icons.add_shopping_cart_rounded : Icons.remove_circle_outline_rounded,
+                  purchase ? Icons.add_circle_outline_rounded : Icons.remove_circle_outline_rounded,
                   color: color,
                   size: 20,
                 ),
@@ -172,7 +179,7 @@ class _EntryCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${purchase ? 'Compra' : 'Consumo'} — ${entry.caliber}',
+                      '${purchase ? 'Compra' : 'Consumo'} - ${entry.caliber}',
                       style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600, fontSize: 13.5),
                     ),
                     const SizedBox(height: 2),
@@ -193,9 +200,8 @@ class _EntryCard extends ConsumerWidget {
                     style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.textDisabled),
-                    constraints: const BoxConstraints(),
-                    padding: EdgeInsets.zero,
+                    tooltip: 'Excluir lançamento',
+                    icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.statusUrgent),
                     onPressed: () => _confirmDelete(context, ref),
                   ),
                 ],
@@ -207,27 +213,20 @@ class _EntryCard extends ConsumerWidget {
     );
   }
 
-  void _confirmDelete(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        title: const Text('Excluir lançamento?', style: TextStyle(color: AppColors.textPrimary)),
-        content: const Text('O saldo do calibre será recalculado.',
-            style: TextStyle(color: AppColors.textSecondary)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusUrgent),
-            onPressed: () {
-              ref.read(ammoEntriesProvider.notifier).remove(entry.id!);
-              Navigator.pop(ctx);
-            },
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await confirmDialog(
+      context,
+      title: 'Excluir lançamento?',
+      message: 'O saldo do calibre será recalculado.',
+      confirmLabel: 'Excluir',
+      destructive: true,
     );
+    if (!confirmed || !context.mounted) return;
+    try {
+      await ref.read(ammoEntriesProvider.notifier).remove(entry.id!);
+    } catch (_) {
+      if (context.mounted) showMessage(context, 'Não foi possível excluir o lançamento. Tente de novo.');
+    }
   }
 }
 
@@ -249,6 +248,7 @@ class _AddAmmoSheetState extends State<_AddAmmoSheet> {
   DateTime _date = DateTime.now();
   AmmoEntryType _type = AmmoEntryType.compra;
   bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -276,27 +276,36 @@ class _AddAmmoSheetState extends State<_AddAmmoSheet> {
         child: child!,
       ),
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _date = picked);
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
-    await widget.onSave(AmmoEntry(
-      date: _date,
-      caliber: _caliberCtrl.text.trim(),
-      quantity: int.parse(_quantityCtrl.text.trim()),
-      entryType: _type.code,
-      notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-      createdAt: DateTime.now(),
-    ));
-    if (mounted) Navigator.pop(context);
+    try {
+      await widget.onSave(AmmoEntry(
+        date: _date,
+        caliber: _caliberCtrl.text.trim(),
+        quantity: int.parse(_quantityCtrl.text.trim()),
+        entryType: _type.code,
+        notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+        createdAt: DateTime.now(),
+      ));
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Não foi possível salvar o lançamento. Tente de novo.';
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('dd/MM/yyyy');
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
@@ -382,6 +391,10 @@ class _AddAmmoSheetState extends State<_AddAmmoSheet> {
               decoration: const InputDecoration(labelText: 'Observações (opcional)'),
             ),
             const SizedBox(height: 16),
+            if (_error != null) ...[
+              Text(_error!, style: const TextStyle(color: AppColors.statusUrgent, fontSize: 14)),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(

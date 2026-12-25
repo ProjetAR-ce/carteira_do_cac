@@ -4,12 +4,12 @@
 
 # Carteira do CAC
 
-**Seus documentos, seu acervo de armas e seus prazos — organizados no bolso, 100% offline.**
+**Seus documentos, seu acervo de armas e seus prazos, organizados no seu aparelho.**
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Platform](https://img.shields.io/badge/Plataforma-Android%20%7C%20iOS-3DDC84?logo=android&logoColor=white)](#como-rodar)
-[![Offline First](https://img.shields.io/badge/Offline--first-100%25-1F3023)](#privacidade)
+[![Offline First](https://img.shields.io/badge/Funciona-sem%20internet-1F3023)](#-privacidade)
 [![Status](https://img.shields.io/badge/Status-Beta-c9a85c)](#)
 [![Licença](https://img.shields.io/badge/Licença-Todos%20os%20direitos%20reservados-lightgrey)](#licença)
 
@@ -21,25 +21,28 @@ App para o **CAC** (Colecionador, Atirador Desportivo e Caçador) organizar
 tudo o que hoje vive espalhado em pastas, grupos de WhatsApp e papel: os
 documentos pessoais, o acervo de armas com seus documentos vinculados, os
 prazos de vencimento e o histórico de habitualidade — tudo isso guardado
-**só no celular**, sem depender de internet nem enviar nada pra nuvem.
+**no celular**, sem depender de internet.
 
-O app é **gratuito** (mantido por patrocínio de clubes, despachantes e
-advogados especializados, exibido discretamente no dashboard).
+O app é **gratuito**, para maiores de 18 anos, e mantido por publicidade de
+clubes de tiro e despachantes, identificada na tela inicial. Quem quiser pode
+apoiar com uma compra opcional pela loja, que não libera nenhum recurso.
+
+> App privado, sem vínculo com órgão público. Ele organiza cópias e não emite
+> documento oficial.
 
 ## ✨ Funcionalidades
 
 | | |
 |---|---|
-| 🗂️ **Documentos pessoais** | CR, Certificado de Clube e outros, com data de emissão e validade. |
-| 🔫 **Acervo de armas** | Cadastro com documentos vinculados (CRAF, Guia de Tráfego, Nota Fiscal, Registro SIGMA) — cada tela mostra só os tipos que fazem sentido no contexto. Foto pré-definida por tipo de arma (pistola, revólver, carabina/fuzil, espingarda), com opção de trocar pela foto real. |
+| 🗂️ **Documentos pessoais** | CR, documento de identidade e outros, com data de emissão e validade. |
+| 🔫 **Acervo de armas** | Cadastro com documentos vinculados (CRAF, guias e outros) — cada tela mostra só os tipos que fazem sentido no contexto. Foto pré-definida por tipo de arma (pistola, revólver, carabina/fuzil, espingarda), com opção de trocar pela foto real. |
 | 📸 **Anexos** | Fotografe o documento com a câmera, escolha da galeria ou anexe um **PDF** direto dos arquivos do celular. Visualizador embutido de imagem e PDF. |
 | 🔔 **Alertas de vencimento** | Notificações locais antes dos documentos vencerem, com status colorido (em dia, atenção, alerta, urgente, vencido) e um aviso destacado na tela inicial quando algo vence em até 7 dias. |
 | 🔒 **Proteção por biometria** | Na primeira abertura o app pergunta se você quer protegê-lo com o bloqueio do próprio celular (biometria / PIN / padrão). Também dá pra criar um PIN exclusivo do app. |
-| 🎯 **Habitualidade** | Registro de treinos e competições por ano, com relatório anual em **PDF** para a renovação do CR. |
+| 🎯 **Habitualidade** | Registro de treinos e competições por ano, com relatório anual em **PDF** para a sua organização. A comprovação oficial é da entidade de tiro. |
 | 📦 **Controle de munição** | Saldo por calibre (compras − consumo); registrar um treino pode descontar do estoque automaticamente. |
-| 🪪 **Modo abordagem** | Documentos essenciais em tela cheia (CR primeiro, depois os de cada arma) pra mostrar rapidamente numa fiscalização. |
-| 🔁 **Renovação do CR** | Checklist persistente do que juntar + contatos de apoio (despachante, advogado, clube) com atalho de WhatsApp e ligação. |
-| 💾 **Backup criptografado** | Exporta um arquivo `.cacbkp` (AES-256 com senha) com todo o acervo, fotos e PDFs — restaure em qualquer celular novo. |
+| 🪪 **Galeria de Documentos** | Documentos em tela cheia (CR primeiro, depois os de cada arma) para consultar rápido. |
+| 💾 **Backup criptografado** | Exporta um arquivo `.cacbkp` (AES-256 com senha) com todo o acervo, fotos e PDFs, para restaurar em outro celular. Sem o arquivo e a senha não há recuperação. |
 | 📂 **Menu lateral recolhível** | Tela inicial enxuta (armas + documentos pessoais); as demais funções ficam a um toque de distância no menu lateral. |
 
 Todas as funcionalidades secundárias vivem num menu lateral recolhível —
@@ -48,13 +51,22 @@ documentos pessoais.
 
 ## 🔐 Privacidade
 
-Todos os dados ficam **apenas no aparelho** do usuário — nada é coletado
-ou enviado a servidores. A única chamada de rede do app é para buscar a
-lista de banners de patrocinadores (sem nenhum dado do usuário). Política
-completa em
-[docs/politica-de-privacidade.md](docs/politica-de-privacidade.md) —
-versão pública (usar nas fichas da Play Store / App Store):
-https://carteiradocac.projetarsolucoes.com/politica-de-privacidade
+O acervo (armas, documentos, fotos, PDFs, habitualidade e munição) fica
+**no aparelho**, sem cópia conosco. No iPhone, o Backup do iCloud, se ligado,
+pode incluir os dados do app; no Android nada vai sozinho ao Google Drive. Desinstalar, formatar ou perder o celular apaga tudo;
+só o backup feito pela pessoa permite recuperar.
+
+O app usa a internet para baixar os anúncios. A contagem de exibições e cliques
+começa desligada e só acontece se a pessoa permitir; nesse caso o servidor
+registra o anúncio, o estado aproximado e um código diário, sem gravar o IP
+junto desses registros.
+
+- [Política de privacidade](docs/politica-de-privacidade.md)
+  (pública em https://carteiradocac.projetarsolucoes.com/politica-de-privacidade)
+- [Termos de uso](docs/termos-de-uso.md)
+
+Esses dois arquivos são a fonte única: o app traz o mesmo texto em
+`lib/features/legal/data/legal_texts.dart`, e um teste confere se estão iguais.
 
 ## 🧱 Stack
 
@@ -76,13 +88,9 @@ flutter pub get
 flutter run
 ```
 
-> **Chaves locais (fora do git):** copie
-> `lib/core/constants/secrets.example.dart` para
-> `lib/core/constants/secrets.dart` e preencha a chave da AbacatePay
-> (doações via PIX). Sem ela o app compila normalmente, só desativa a
-> tela de doação. Para assinar o release Android, copie também
-> `android/key.properties` + `android/upload-keystore.jks` da máquina
-> original (nenhum dos dois é versionado neste repositório).
+> Para assinar o release Android, copie `android/key.properties` e
+> `android/upload-keystore.jks` da máquina original. Nenhum dos dois é
+> versionado neste repositório.
 
 ### Android (APK)
 
@@ -111,16 +119,17 @@ lib/
 ├── features/
 │   ├── about/       # tela Sobre e política de privacidade
 │   ├── ammo/        # controle de munição por calibre
-│   ├── approach/    # modo abordagem (documentos em tela cheia)
+│   ├── approach/    # Galeria de Documentos (tela cheia)
 │   ├── auth/        # bloqueio por biometria/PIN e tela de primeira abertura
 │   ├── backup/      # exportar/restaurar backup criptografado
 │   ├── dashboard/   # tela principal (armas + documentos pessoais) e menu lateral
 │   ├── documents/   # cadastro/edição de documentos e anexos
 │   ├── habituality/ # registro de treinos/competições e relatório em PDF
-│   ├── renewal/     # checklist e contatos de renovação do CR
+│   ├── legal/       # aceite, termos e textos legais
+│   ├── renewal/     # checklist e contatos de renovação do CR (fora do menu)
 │   ├── settings/    # configurações (segurança, notificações, backup)
-│   ├── sponsors/    # carrossel de banners de patrocinadores
-│   ├── support/     # tela de apoio/doação (PIX via AbacatePay)
+│   ├── sponsors/    # publicidade de clubes e despachantes
+│   ├── support/     # apoio voluntário, comprado na loja (não libera recurso)
 │   └── weapons/     # acervo de armas e documentos vinculados
 └── shared/          # modelos e widgets reutilizáveis (ex: arte por tipo de arma)
 ```
@@ -140,8 +149,9 @@ autorização prévia do autor.
 
 ## 💬 Contato
 
-Dúvidas, sugestões ou parcerias de patrocínio (clubes de tiro,
-despachantes, advogados especializados): **projetoarce@gmail.com**
+PROJETAR SOLUCOES TECNOLOGIA LTDA, CNPJ 59.890.944/0001-24.
+Dúvidas, sugestões ou publicidade de clubes de tiro e despachantes:
+**licencaambiental@projetarsolucoes.com**
 
 ---
 

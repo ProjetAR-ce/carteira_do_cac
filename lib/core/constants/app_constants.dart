@@ -1,12 +1,21 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'Carteira CAC';
-  static const String appVersion = '1.0.0';
+  static const String appName = 'Carteira do CAC';
+
+  // Quem responde pelo app. A versão instalada vem do package_info_plus.
+  static const String companyName = 'PROJETAR SOLUCOES TECNOLOGIA LTDA';
+  static const String companyCnpj = '59.890.944/0001-24';
+  static const String companyAddress =
+      'Av. Jose Waldemar Rego, 774, Letra E, Alto Brilhante, Tauá/CE, CEP 63660-000';
+  static const String contactEmail = 'licencaambiental@projetarsolucoes.com';
 
   /// Site e painel de gestão dos anunciantes. Tudo que o app troca com a
   /// internet sai daqui — trocar de domínio é mexer só nesta linha.
   static const String siteUrl = 'https://carteiradocac.projetarsolucoes.com';
+
+  static const String privacyPolicyUrl = '$siteUrl/politica-de-privacidade';
+  static const String termsOfUseUrl = '$siteUrl/termos-de-uso';
 
   /// Fonte remota dos banners de patrocinadores. Devolve o mesmo formato do
   /// antigo sponsors.json do repositório; o que muda é que agora quem

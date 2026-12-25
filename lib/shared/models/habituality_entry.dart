@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Um registro de habitualidade: treino ou competição realizada em clube,
-/// usado para comprovar ao Exército a prática regular do tiro desportivo.
+/// Um registro de habitualidade: treino ou competição realizada em clube.
+/// É controle pessoal; quem comprova a habitualidade é a entidade de tiro.
 class HabitualityEntry {
   final int? id;
   final DateTime date;

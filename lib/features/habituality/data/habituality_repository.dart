@@ -1,4 +1,5 @@
 import '../../../core/database/database_helper.dart';
+import '../../../core/utils/data_changes.dart';
 import '../../../shared/models/habituality_entry.dart';
 
 class HabitualityRepository {
@@ -34,11 +35,15 @@ class HabitualityRepository {
 
   Future<int> insert(HabitualityEntry entry) async {
     final db = await _db.database;
-    return db.insert('habituality', entry.toMap());
+    final id = await db.insert('habituality', entry.toMap());
+    DataChanges.instance.notify();
+    return id;
   }
 
   Future<int> delete(int id) async {
     final db = await _db.database;
-    return db.delete('habituality', where: 'id = ?', whereArgs: [id]);
+    final count = await db.delete('habituality', where: 'id = ?', whereArgs: [id]);
+    DataChanges.instance.notify();
+    return count;
   }
 }

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/lock_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 
+/// O aceite dos termos e o bloqueio ao voltar do segundo plano ficam no
+/// AppGate (main.dart), por fora destas rotas.
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/lock',

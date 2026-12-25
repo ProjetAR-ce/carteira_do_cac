@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../support/presentation/support_screen.dart';
-import 'privacy_policy_screen.dart';
 import '../../../shared/widgets/responsive_body.dart';
+import '../../legal/presentation/terms_screen.dart';
+import '../../support/presentation/support_entry.dart';
+import 'privacy_policy_screen.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
@@ -24,16 +26,31 @@ class _AboutScreenState extends State<AboutScreen> {
     });
   }
 
-  Future<void> _sendEmail({String? subject}) async {
-    final uri = Uri(
-      scheme: 'mailto',
-      path: 'projetoarce@gmail.com',
-      query: subject != null ? 'subject=${Uri.encodeComponent(subject)}' : null,
-    );
+  Future<void> _launch(Uri uri, String fallback) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var ok = false;
     try {
-      await launchUrl(uri);
+      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {}
+    if (ok || !mounted) return;
+    messenger.showSnackBar(SnackBar(
+      content: Text('Não foi possível abrir. Endereço: $fallback',
+          style: const TextStyle(color: AppColors.textPrimary)),
+      backgroundColor: AppColors.surfaceCard,
+    ));
   }
+
+  Future<void> _sendEmail(String subject) => _launch(
+        Uri(
+          scheme: 'mailto',
+          path: AppConstants.contactEmail,
+          query: 'subject=${Uri.encodeComponent(subject)}',
+        ),
+        AppConstants.contactEmail,
+      );
+
+  void _open(Widget screen) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
@@ -58,14 +75,14 @@ class _AboutScreenState extends State<AboutScreen> {
           const SizedBox(height: 14),
           const Center(
             child: Text(
-              'Carteira do CAC',
+              AppConstants.appName,
               style: TextStyle(color: AppColors.textPrimary, fontSize: 20, fontWeight: FontWeight.w700),
             ),
           ),
           if (_version.isNotEmpty) ...[
             const SizedBox(height: 4),
             Center(
-              child: Text(_version, style: const TextStyle(color: AppColors.textDisabled, fontSize: 12)),
+              child: Text(_version, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             ),
           ],
           const SizedBox(height: 16),
@@ -73,40 +90,70 @@ class _AboutScreenState extends State<AboutScreen> {
             padding: EdgeInsets.symmetric(horizontal: 32),
             child: Text(
               'Seus documentos de Colecionador, Atirador Desportivo e Caçador '
-              'organizados, com alertas de vencimento — tudo salvo apenas no '
-              'seu aparelho, funcionando com ou sem internet.',
+              'organizados, com alertas de vencimento. Seu acervo fica salvo '
+              'neste aparelho, com ou sem internet.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.5),
             ),
           ),
-          const SizedBox(height: 28),
-          _tile(
-            icon: Icons.favorite_rounded,
-            title: 'Apoie o app',
-            subtitle: 'Doe qualquer valor via PIX e mantenha o app no ar',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SupportScreen()),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceCard,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const Text(
+                'App privado, sem vínculo com órgão público. Ele organiza cópias e não emite '
+                'documento oficial.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.45),
+              ),
             ),
+          ),
+          const SizedBox(height: 20),
+          _tile(
+            icon: Icons.gavel_rounded,
+            title: 'Termos de Uso',
+            subtitle: 'Regras de uso do app',
+            onTap: () => _open(const TermsScreen()),
           ),
           _tile(
             icon: Icons.privacy_tip_outlined,
             title: 'Política de Privacidade',
-            subtitle: 'Nenhum dado sai do seu aparelho',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
-            ),
+            subtitle: 'O que fica no aparelho e o que sai dele',
+            onTap: () => _open(const PrivacyPolicyScreen()),
           ),
           _tile(
-            icon: Icons.handshake_outlined,
-            title: 'Seja um apoiador',
-            subtitle: 'Clubes, despachantes, advogados e lojas: anuncie aqui',
-            onTap: () => _sendEmail(subject: 'Quero apoiar o Carteira do CAC'),
+            icon: Icons.account_balance_outlined,
+            title: 'Site oficial',
+            subtitle: 'Regras e serviços para CAC, em gov.br/pf',
+            onTap: () => _launch(
+              Uri.parse('https://www.gov.br/pf/pt-br/assuntos/armas'),
+              'www.gov.br/pf',
+            ),
           ),
           _tile(
             icon: Icons.mail_outline_rounded,
             title: 'Fale conosco',
-            subtitle: 'Sugestões, dúvidas e problemas',
-            onTap: () => _sendEmail(subject: 'Carteira do CAC — contato'),
+            subtitle: AppConstants.contactEmail,
+            onTap: () => _sendEmail('${AppConstants.appName}: contato'),
+          ),
+          _tile(
+            icon: Icons.campaign_outlined,
+            title: 'Publicidade',
+            subtitle: 'Para clubes de tiro e despachantes',
+            onTap: () => _sendEmail('Publicidade no ${AppConstants.appName}'),
+          ),
+          SupportEntry(
+            builder: (_, open) => _tile(
+              icon: Icons.favorite_border_rounded,
+              title: SupportEntry.label,
+              subtitle: 'Voluntário, pago pela loja de aplicativos',
+              onTap: open,
+            ),
           ),
           _tile(
             icon: Icons.description_outlined,
@@ -114,8 +161,19 @@ class _AboutScreenState extends State<AboutScreen> {
             subtitle: 'Bibliotecas usadas neste aplicativo',
             onTap: () => showLicensePage(
               context: context,
-              applicationName: 'Carteira do CAC',
+              applicationName: AppConstants.appName,
               applicationVersion: _version,
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              '${AppConstants.companyName}\n'
+              'CNPJ ${AppConstants.companyCnpj}\n'
+              '${AppConstants.companyAddress}',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.5),
             ),
           ),
           const SizedBox(height: 24),

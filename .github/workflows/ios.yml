@@ -1,0 +1,48 @@
+# Confere se o app compila para iPhone. Não assina nem publica: para a App
+# Store ainda faltam o time da Apple, o certificado e o perfil da conta.
+name: iPhone (sem assinatura)
+on:
+  workflow_dispatch:
+  push:
+    branches: [publicacao-lojas]
+    paths-ignore: ['**.md', 'android/**']
+concurrency:
+  group: ios
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Flutter
+        run: |
+          git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Exigir Xcode 26 ou mais novo (SDK do iOS 26)
+        run: |
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "SDK do iOS: $SDK"
+          test "${SDK%%.*}" -ge 26
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build ios --release --no-codesign
+      - name: Conferir o pacote
+        run: |
+          APP=build/ios/iphoneos/Runner.app
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleDisplayName' -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          ls "$APP/Frameworks"
+      - name: Empacotar
+        run: |
+          mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry carteira-do-cac.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carteira-do-cac-ipa-sem-assinatura
+          path: carteira-do-cac.ipa
+          retention-days: 14

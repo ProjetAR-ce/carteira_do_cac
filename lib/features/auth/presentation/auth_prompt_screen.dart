@@ -34,7 +34,16 @@ class _AuthPromptScreenState extends State<AuthPromptScreen> {
       final pinCreated = await ensureFallbackPin(context);
       if (!pinCreated || !mounted) return;
     }
-    await AuthService.instance.enableDeviceLock();
+    try {
+      await AuthService.instance.enableDeviceLock();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Não foi possível ativar a proteção. Tente novamente.')),
+        );
+      }
+      return;
+    }
     await AuthService.instance.markAuthPromptSeen();
     if (mounted) Navigator.of(context).pop();
   }
@@ -98,7 +107,7 @@ class _AuthPromptScreenState extends State<AuthPromptScreen> {
                   ),
                   const SizedBox(height: 28),
                   const Text(
-                    'Proteger sua Carteira CAC?',
+                    'Proteger a Carteira do CAC?',
                     style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700),
                     textAlign: TextAlign.center,
                   ),

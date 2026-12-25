@@ -33,6 +33,27 @@ class RenewalScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
         children: [
+          const Text(
+            'A renovação é pedida no portal oficial (gov.br/pf). Confira nele o prazo e os documentos: '
+            'esta lista é só para a sua organização, e as regras podem mudar.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.45),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                try {
+                  await launchUrl(
+                    Uri.parse('https://www.gov.br/pf/pt-br/assuntos/armas'),
+                    mode: LaunchMode.externalApplication,
+                  );
+                } catch (_) {}
+              },
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('Abrir o site oficial'),
+            ),
+          ),
+          const SizedBox(height: 12),
           tasksAsync.when(
             loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
             error: (e, _) => const SizedBox(),

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_pdfview/flutter_pdfview.dart';
-import '../../core/utils/file_storage.dart';
 import '../../features/documents/data/document_share.dart';
-import 'dart:io';
+import 'attachment_view.dart';
+import 'feedback.dart';
 
-/// Tela de visualização em tela cheia de um documento anexado — mostra a
+/// Tela de visualização em tela cheia de um documento anexado: mostra a
 /// imagem ou renderiza o PDF, dependendo do arquivo salvo.
 class DocumentViewerScreen extends StatelessWidget {
   final String title;
@@ -14,7 +13,6 @@ class DocumentViewerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPdf = FileStorage.isPdf(filePath);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -23,15 +21,16 @@ class DocumentViewerScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
-            tooltip: 'Enviar / compartilhar',
+            tooltip: 'Compartilhar documento',
             icon: const Icon(Icons.share_rounded),
-            onPressed: () => DocumentShare.file(context, path: filePath, title: title),
+            onPressed: () => shareSafely(
+              context,
+              () => DocumentShare.file(context, path: filePath, title: title),
+            ),
           ),
         ],
       ),
-      body: isPdf
-          ? PDFView(filePath: filePath)
-          : Center(child: InteractiveViewer(child: Image.file(File(filePath)))),
+      body: SafeArea(child: AttachmentView(path: filePath, label: title)),
     );
   }
 }

@@ -49,16 +49,19 @@ class Weapon {
         'created_at': createdAt.toIso8601String(),
       };
 
+  static const _unset = Object();
+
+  /// Nos campos opcionais, omitir mantém o valor e passar `null` limpa.
   Weapon copyWith({
     int? id,
     String? name,
     String? brand,
     String? caliber,
     String? serialNumber,
-    String? sigmaNumber,
+    Object? sigmaNumber = _unset,
     String? type,
-    String? photoPath,
-    String? notes,
+    Object? photoPath = _unset,
+    Object? notes = _unset,
   }) =>
       Weapon(
         id: id ?? this.id,
@@ -66,10 +69,10 @@ class Weapon {
         brand: brand ?? this.brand,
         caliber: caliber ?? this.caliber,
         serialNumber: serialNumber ?? this.serialNumber,
-        sigmaNumber: sigmaNumber ?? this.sigmaNumber,
+        sigmaNumber: identical(sigmaNumber, _unset) ? this.sigmaNumber : sigmaNumber as String?,
         type: type ?? this.type,
-        photoPath: photoPath ?? this.photoPath,
-        notes: notes ?? this.notes,
+        photoPath: identical(photoPath, _unset) ? this.photoPath : photoPath as String?,
+        notes: identical(notes, _unset) ? this.notes : notes as String?,
         createdAt: createdAt,
       );
 }

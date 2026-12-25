@@ -8,8 +8,11 @@ import 'pin_screen.dart';
 import 'pin_setup_helper.dart';
 import '../../../shared/widgets/responsive_body.dart';
 
+/// Tela de bloqueio. Como rota (`/lock`), leva ao painel; com [onUnlocked],
+/// é a cobertura do AppGate por cima do que a pessoa estava fazendo.
 class LockScreen extends StatefulWidget {
-  const LockScreen({super.key});
+  final VoidCallback? onUnlocked;
+  const LockScreen({super.key, this.onUnlocked});
 
   @override
   State<LockScreen> createState() => _LockScreenState();
@@ -21,21 +24,43 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
   bool _checkingAuth = true;
   bool _canBiometric = false;
   bool _hasPin = false;
+  bool _unreadable = false;
   String _appVersion = '';
 
   @override
   void initState() {
     super.initState();
+    if (widget.onUnlocked == null) AuthService.instance.sessionUnlocked = false;
     _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
     _fadeAnim = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
     _controller.forward();
     _checkAuth();
     PackageInfo.fromPlatform().then((info) {
       if (mounted) setState(() => _appVersion = info.version);
-    });
+    }).catchError((_) {});
+  }
+
+  void _enter() {
+    if (!mounted) return;
+    AuthService.instance.sessionUnlocked = true;
+    final onUnlocked = widget.onUnlocked;
+    if (onUnlocked != null) {
+      onUnlocked();
+    } else {
+      context.go('/dashboard');
+    }
   }
 
   Future<void> _checkAuth() async {
+    if (await AuthService.instance.isStorageUnreadable()) {
+      if (!mounted) return;
+      setState(() {
+        _unreadable = true;
+        _checkingAuth = false;
+      });
+      return;
+    }
+
     final hasAuth = await AuthService.instance.isAuthSetup();
     // Não restringimos a checagem de hardware biométrico aqui: o próprio
     // celular pode só ter PIN/padrão (sem digital/face), e o
@@ -56,7 +81,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
         );
         if (!mounted) return;
       }
-      context.go('/dashboard');
+      _enter();
       return;
     }
 
@@ -69,7 +94,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
     // Auto-trigger biometric if available
     if (_canBiometric) {
       await Future.delayed(const Duration(milliseconds: 300));
-      if (mounted) _authenticate();
+      if (mounted && !AuthService.instance.authInProgress) _authenticate();
     }
   }
 
@@ -82,8 +107,10 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
   Future<void> _authenticate() async {
     final ok = await AuthService.instance.authenticateBiometric();
     if (!ok || !mounted) return;
-    await _backfillPinIfNeeded();
-    if (mounted) context.go('/dashboard');
+    // Na cobertura, o AppGate fecha sozinho; a oferta de PIN fica para a
+    // próxima abertura do app.
+    if (widget.onUnlocked == null) await _backfillPinIfNeeded();
+    _enter();
   }
 
   /// Quem ativou o bloqueio do celular antes desta versão nunca teve um PIN
@@ -112,7 +139,13 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const PinScreen(mode: PinMode.verify)),
     );
-    if (ok == true && mounted) context.go('/dashboard');
+    if (ok == true) _enter();
+  }
+
+  Future<void> _recover() async {
+    if (await AuthService.instance.recoverUnreadableStorage()) {
+      await _checkAuth();
+    }
   }
 
   @override
@@ -138,6 +171,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
                   const Spacer(flex: 2),
                   _buildLogo(),
                   const SizedBox(height: 48),
+                  if (_unreadable) ..._buildRecovery(),
                   if (_canBiometric) _buildBiometricButton(),
                   if (_canBiometric && _hasPin) const SizedBox(height: 16),
                   if (_hasPin) _buildPinButton(),
@@ -166,18 +200,34 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
           ),
         ),
         const SizedBox(height: 24),
-        const Text('Carteira CAC', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.5)),
+        const Text('Carteira do CAC', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.5)),
         const SizedBox(height: 8),
-        const Text('Seus documentos, sempre seguros', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        const Text('Seus documentos em um só lugar', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
       ],
     );
+  }
+
+  List<Widget> _buildRecovery() {
+    return [
+      const Text(
+        'Não foi possível ler a proteção do app neste celular. Isso acontece, por exemplo, quando os dados vieram de outro aparelho. Seu acervo não foi apagado.\n\nConfirme o bloqueio do celular para entrar. Depois, crie um novo PIN.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: 20),
+      ElevatedButton.icon(
+        onPressed: _recover,
+        icon: const Icon(Icons.lock_open_rounded),
+        label: const Text('Confirmar e entrar'),
+      ),
+    ];
   }
 
   Widget _buildBiometricButton() {
     return ElevatedButton.icon(
       onPressed: _authenticate,
       icon: const Icon(Icons.fingerprint_rounded, size: 22),
-      label: const Text('Entrar com Biometria'),
+      label: const Text('Entrar com biometria'),
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.textOnAccent,
@@ -206,7 +256,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Text(
-        _appVersion.isEmpty ? 'Carteira CAC' : 'Carteira CAC v$_appVersion',
+        _appVersion.isEmpty ? 'Carteira do CAC' : 'Carteira do CAC v$_appVersion',
         style: const TextStyle(fontSize: 12, color: AppColors.textDisabled),
       ),
     );
