@@ -16,7 +16,7 @@ class DocumentViewerScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: Text(title),
+        title: Text(title, maxLines: 2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         actions: [

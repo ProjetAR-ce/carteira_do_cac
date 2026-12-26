@@ -10,6 +10,7 @@ import 'core/router/app_router.dart';
 import 'core/notifications/notification_service.dart';
 import 'features/auth/data/auth_service.dart';
 import 'features/auth/presentation/app_gate.dart';
+import 'features/backup/data/backup_service.dart';
 import 'features/support/data/support_service.dart';
 
 void main() {
@@ -39,6 +40,8 @@ Future<void> _beforeOpen() async {
   await AuthService.instance.discardLeftoversOnFreshInstall(
     hasDatabase: await databaseExists(dbPath),
   );
+  // Uma restauração interrompida não pode deixar anexos soltos no aparelho.
+  await BackupService.instance.cleanTemporaryFiles();
 }
 
 /// Alertas de vencimento: em paralelo, sem travar a abertura. Reagendar a

@@ -184,6 +184,9 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
             ? 'Confirme o PIN'
             : 'Crie um PIN de 4 dígitos';
 
+    // Em tela baixa, tudo mais junto: "Esqueci o PIN" precisa aparecer sem rolar.
+    final compact = MediaQuery.sizeOf(context).height < 720;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: widget.mode != PinMode.verify
@@ -205,15 +208,15 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
             children: [
               if (widget.mode == PinMode.verify) ...[
                 Container(
-                  width: 72,
-                  height: 72,
+                  width: compact ? 48 : 72,
+                  height: compact ? 48 : 72,
                   decoration: BoxDecoration(
                     gradient: AppColors.accentGradient,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(compact ? 12 : 18),
                   ),
-                  child: const Icon(Icons.lock_rounded, size: 36, color: AppColors.textOnAccent),
+                  child: Icon(Icons.lock_rounded, size: compact ? 24 : 36, color: AppColors.textOnAccent),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: compact ? 12 : 24),
               ],
               Text(
                 title,
@@ -245,11 +248,11 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
                           : null,
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 4 : 16),
               _buildDots(),
-              const SizedBox(height: 48),
+              SizedBox(height: compact ? 20 : 48),
               _buildKeypad(),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 4 : 16),
               if (widget.mode == PinMode.verify)
                 TextButton(
                   onPressed: _showForgotPin,

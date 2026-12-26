@@ -29,6 +29,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBindingObserver {
   bool _authSetup = false;
+  bool _deviceLock = false;
   bool _loading = true;
   bool _wiping = false;
   bool _notificationsAllowed = false;
@@ -56,12 +57,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
 
   Future<void> _loadSettings() async {
     final auth = await AuthService.instance.isAuthSetup();
+    final deviceLock = await AuthService.instance.isBiometricEnabled();
     final notifications = await NotificationService.instance.hasPermission();
     final adMetrics = await AdMetricsPreference.instance.isEnabled();
     final info = await PackageInfo.fromPlatform();
     if (!mounted) return;
     setState(() {
       _authSetup = auth;
+      _deviceLock = deviceLock;
       _notificationsAllowed = notifications;
       _adMetrics = adMetrics;
       _version = 'Versão ${info.version} (${info.buildNumber})';
@@ -198,7 +201,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
               padding: responsivePadding(context, bottom: 24 + MediaQuery.paddingOf(context).bottom),
               children: [
                 _sectionHeader('Segurança'),
-                if (!_authSetup)
+                if (!_deviceLock)
                   _buildTile(
                     icon: Icons.fingerprint_rounded,
                     title: 'Usar bloqueio do celular',
