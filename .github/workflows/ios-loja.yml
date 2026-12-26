@@ -33,13 +33,13 @@ jobs:
           test -n "$P8" && test -n "$KEY_ID" && test -n "$ISSUER"
           umask 077
           printf '%s\n' "$P8" > "$RUNNER_TEMP/asc.p8"
-      - name: Gerar o pacote assinado
+      # Sem assinar aqui: a assinatura de desenvolvimento exigiria um aparelho
+      # cadastrado. O certificado de loja entra na etapa de envio.
+      - name: Gerar o pacote
         run: |
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/app.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER" archive | tail -40
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO archive | tail -40
           exit "${PIPESTATUS[0]}"
       - name: Enviar ao App Store Connect
         run: |
