@@ -26,7 +26,7 @@ class BackupReminder extends ConsumerWidget {
       child: AppCard(
         color: AppColors.surface,
         borderColor: AppColors.accent.withValues(alpha: 0.6),
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

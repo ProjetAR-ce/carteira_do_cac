@@ -359,7 +359,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Widget _buildContent(BackupStatus? status) {
     const gap = SizedBox(height: 12);
     return ListView(
-      padding: responsivePadding(context, horizontal: 16, top: 16, bottom: 24),
+      padding: responsivePadding(context, horizontal: 16, top: 16, bottom: 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         _StatusCard(status: status),
         gap,
@@ -421,7 +421,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           icon: Icons.lock_outline_rounded,
           title: 'O que vai no arquivo',
           steps: [
-            'Armas, documentos, frequências, munição, contatos e a lista de renovação.',
+            'Tudo o que você cadastrou: armas, documentos, datas e frequências.',
             'Todas as fotos e PDFs anexados.',
             'Tudo cifrado com a sua senha antes de sair do app.',
           ],

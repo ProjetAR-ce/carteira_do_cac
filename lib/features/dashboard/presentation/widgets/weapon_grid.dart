@@ -25,7 +25,7 @@ class WeaponGrid extends StatelessWidget {
       // Colunas pelo espaço disponível: 2 no celular, 3 em tela larga. Com a
       // fonte do sistema aumentada, uma coluna só, e a altura acompanha.
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: scale > 1.3 ? 420 : 190,
+        maxCrossAxisExtent: scale > 1.3 ? 420 : 220,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
         mainAxisExtent: 124 + 72 * (scale < 1 ? 1 : scale),
@@ -95,11 +95,15 @@ class _WeaponCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   if (docs.isEmpty)
-                    const Text(
-                      'Sem documentos',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textDisabled, fontSize: 12),
+                    // Mesma altura do selo, para os cartões vizinhos alinharem.
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 2.5),
+                      child: Text(
+                        'Sem documentos',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: AppColors.textDisabled, fontSize: 12),
+                      ),
                     )
                   else
                     StatusBadge(status: status, compact: true),

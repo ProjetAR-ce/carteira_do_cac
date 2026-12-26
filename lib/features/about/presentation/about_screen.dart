@@ -63,7 +63,7 @@ class _AboutScreenState extends State<AboutScreen> {
         elevation: 0,
       ),
       body: ListView(
-        padding: responsivePadding(context),
+        padding: responsivePadding(context, bottom: 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           const SizedBox(height: 28),
           Center(

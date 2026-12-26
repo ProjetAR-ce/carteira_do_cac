@@ -195,7 +195,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
       body: _loading || _wiping
           ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
           : ListView(
-              padding: responsivePadding(context),
+              padding: responsivePadding(context, bottom: 24 + MediaQuery.paddingOf(context).bottom),
               children: [
                 _sectionHeader('Segurança'),
                 if (!_authSetup)
@@ -358,18 +358,23 @@ class _WipeDialogState extends State<_WipeDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Armas, documentos, fotos, PDFs, frequências, munição, contatos, avisos e o PIN serão '
-            'apagados deste celular. Não dá para desfazer, e nós não temos cópia. Arquivos de '
+            'Tudo o que está guardado no app será apagado: armas, documentos, fotos, PDFs, '
+            'frequências, avisos e o PIN. Os dados saem deste celular. Não dá para desfazer, e nós não temos cópia. Arquivos de '
             'backup que você guardou em outros lugares continuam lá.\n\n'
             'Se pode precisar dos dados, faça um backup antes.',
             style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
+          const Text(
+            'Para confirmar, digite $_word:',
+            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
           TextField(
             autocorrect: false,
             textCapitalization: TextCapitalization.characters,
             style: const TextStyle(color: AppColors.textPrimary),
-            decoration: const InputDecoration(labelText: 'Digite $_word para confirmar'),
+            decoration: const InputDecoration(hintText: _word),
             onChanged: (v) => setState(() => _matches = v.trim().toUpperCase() == _word),
           ),
         ],

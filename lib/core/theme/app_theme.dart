@@ -111,6 +111,11 @@ class AppTheme {
         contentTextStyle: TextStyle(color: AppColors.textPrimary, fontSize: 14),
         actionTextColor: AppColors.accent,
         behavior: SnackBarBehavior.floating,
+        // A borda destaca o aviso dos cartões, que têm a mesma cor.
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+          side: BorderSide(color: AppColors.accent),
+        ),
       ),
       datePickerTheme: const DatePickerThemeData(backgroundColor: AppColors.surfaceCard),
       timePickerTheme: const TimePickerThemeData(backgroundColor: AppColors.surfaceCard),

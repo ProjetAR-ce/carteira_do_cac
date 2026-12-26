@@ -202,7 +202,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
         const SizedBox(height: 24),
         const Text('Carteira do CAC', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.5)),
         const SizedBox(height: 8),
-        const Text('Seus documentos em um só lugar', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        const Text('Seus documentos em um só lugar', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
       ],
     );
   }

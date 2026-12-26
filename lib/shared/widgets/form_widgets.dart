@@ -28,7 +28,9 @@ class ChoicePill extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: selected ? AppColors.accent : AppColors.border),
+          side: BorderSide(
+            color: selected ? AppColors.accent : AppColors.textSecondary.withValues(alpha: 0.45),
+          ),
         ),
         child: InkWell(
           onTap: onTap,

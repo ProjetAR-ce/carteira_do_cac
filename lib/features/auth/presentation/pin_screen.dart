@@ -186,7 +186,7 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: widget.mode == PinMode.setup
+      appBar: widget.mode != PinMode.verify
           ? AppBar(
               title: const Text('Configurar PIN'),
               backgroundColor: AppColors.primary,
@@ -224,21 +224,28 @@ class _PinScreenState extends State<PinScreen> with SingleTickerProviderStateMix
                 ),
               ),
               const SizedBox(height: 8),
-              if (_wait > Duration.zero)
-                Padding(
+              // Espaço sempre reservado: o teclado não pode mudar de lugar
+              // quando o aviso aparece.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40),
+                child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
-                  child: Text(
-                    _waitText,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.statusUrgent, fontSize: 14),
-                  ),
-                )
-              else if (_error.isNotEmpty)
-                Text(
-                  _error,
-                  style: const TextStyle(color: AppColors.statusUrgent, fontSize: 13),
-                ).animate().shakeX(hz: 4, amount: 4),
-              const SizedBox(height: 32),
+                  child: _wait > Duration.zero
+                      ? Text(
+                          _waitText,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.statusUrgent, fontSize: 14),
+                        )
+                      : _error.isNotEmpty
+                          ? Text(
+                              _error,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: AppColors.statusUrgent, fontSize: 14),
+                            ).animate().shakeX(hz: 4, amount: 4)
+                          : null,
+                ),
+              ),
+              const SizedBox(height: 16),
               _buildDots(),
               const SizedBox(height: 48),
               _buildKeypad(),

@@ -112,6 +112,8 @@ class WeaponDetailScreen extends ConsumerWidget {
       ],
       flexibleSpace: FlexibleSpaceBar(
         centerTitle: true,
+        // O desenho sobe junto com a rolagem, sem passar por trás do nome.
+        collapseMode: CollapseMode.pin,
         expandedTitleScale: 1.15,
         titlePadding: const EdgeInsets.fromLTRB(56, 0, 56, 14),
         title: Text(

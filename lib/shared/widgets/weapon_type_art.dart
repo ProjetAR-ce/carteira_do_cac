@@ -70,19 +70,19 @@ class _SymbolPainter extends CustomPainter {
         bar(28, 12, 84, 15);
         bar(34, 29, 74, 5);
         shape(const [Offset(84, 34), Offset(106, 34), Offset(114, 64), Offset(92, 64)]);
-        guard(65, 28);
+        guard(65, 26);
       case WeaponType.revolver:
         bar(20, 14, 56, 9);
         bar(70, 26, 34, 6);
         canvas.drawCircle(const Offset(84, 21), 12, fill);
         shape(const [Offset(94, 14), Offset(106, 20), Offset(118, 60), Offset(100, 64), Offset(92, 30)]);
-        guard(74, 30);
+        guard(74, 24);
       case WeaponType.espingarda:
         bar(4, 26, 84, 5);
         bar(4, 33, 70, 5);
         bar(74, 26, 26, 13);
         shape(const [Offset(98, 27), Offset(136, 34), Offset(136, 52), Offset(98, 39)]);
-        guard(80, 33);
+        guard(80, 31);
       case WeaponType.carabina:
         bar(4, 27, 50, 5);
         bar(38, 24, 62, 14);
@@ -90,7 +90,7 @@ class _SymbolPainter extends CustomPainter {
         bar(70, 19, 5, 6, 0);
         shape(const [Offset(62, 38), Offset(74, 38), Offset(70, 58), Offset(58, 58)]);
         shape(const [Offset(98, 26), Offset(136, 30), Offset(136, 50), Offset(98, 38)]);
-        guard(78, 32);
+        guard(78, 30);
       case WeaponType.outro:
         break;
     }
